@@ -1,3 +1,4 @@
+import {starters,deskStarters} from './starters.mjs';
 import {sources} from './sources.mjs';
 const $=s=>document.querySelector(s);
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,7 +18,7 @@ const input=(name,label,value='',type='text',required=false,max=140)=>'<label cl
 const area=(name,label,value='',max=4000,required=false)=>'<label class="field full"><span>'+label+'</span><textarea rows="5" name="'+name+'" maxlength="'+max+'" '+(required?'required':'')+'>'+e(value)+'</textarea></label>';
 const select=(name,label,options,value)=>'<label class="field"><span>'+label+'</span><select name="'+name+'">'+Object.entries(options).map(([k,v])=>'<option value="'+e(k)+'" '+(k===value?'selected':'')+'>'+e(v)+'</option>').join('')+'</select></label>';
 let state,desk,library=[...sources],directoryFailed=false,view='overview',itemId='',toastTimer;
-const menu=$('#sidebar'),dialog=$('#editor'),main=$('#view'),mobile=matchMedia('(max-width:960px)');
+const menu=$('#sidebar'),main=$('#view'),mobile=matchMedia('(max-width:960px)');
 function notice(message){$('#toast').textContent=message;$('#toast').className='visible';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').className='',5000);}
 async function json(path,options){const r=await fetch(path,{credentials:'same-origin',...options});const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'Request failed.'),{status:r.status});return d;}
 async function load(){state=await json('/api/bootstrap');desk=state.centre001;if(!desk)throw Error('Your account needs access to Command Centre 001.');}
@@ -25,7 +26,7 @@ const pending=new Map();
 async function save(type,data){
   const key=JSON.stringify([type,data]);const id=pending.get(key)||crypto.randomUUID();pending.set(key,id);
   try{await json('/api/commands',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'centre001.'+type,id,revision:state.revision,data})});await load();pending.delete(key);return 'work-'+id;}
-  catch(err){if(err.status===409){await load();render();}throw err;}
+  catch(err){if(err.status===409)await load();throw err;}
 }
 function drawer(open,restore=true){
   menu.classList.toggle('open',open);$('#scrim').hidden=!open;$('#workspace').inert=open;
@@ -59,7 +60,7 @@ function libraryView(){
   main.innerHTML='<div class="content">'+title(view)+'<div class="toolbar media-toolbar">'+input('search','Search sources','','search')+select('category','Directory',Object.fromEntries([['','All directories'],...categories.map(k=>[k,k])]),'')+select('reach','Reach',{'':'All places',local:'Local',national:'National'},filterUrl.get('reach')||'')+'</div><p id="count" aria-live="polite"></p><div id="matches" class="project-grid source-grid"></div><button class="button secondary" id="more" hidden>More sources</button>'+(directoryFailed?'<p role="alert">The full Redlands directory could not load. Refresh to try again.</p>':'')+'</div>';
   let limit=12;
   function filter(){
-    const term=main.querySelector('[name=search]').value.trim().toLowerCase();const category=main.querySelector('[name=category]').value,reach=main.querySelector('[name=reach]').value;
+    const term=main.querySelector('.media-toolbar [name=search]').value.trim().toLowerCase();const category=main.querySelector('.media-toolbar [name=category]').value,reach=main.querySelector('.media-toolbar [name=reach]').value;
     const rows=pool.filter(r=>(!category||r[3]===category)&&(!reach||reach===r[1])&&(r[2]+' '+r[3]+' '+(r[5]||'')).toLowerCase().includes(term));
     $('#count').textContent=rows.length+' sources';$('#more').hidden=limit>=rows.length;
     $('#matches').innerHTML=rows.slice(0,limit).map(r=>'<article class="project-card media-card"><span class="source-category">'+e(r[1])+' · '+e(r[3])+'</span><h3>'+e(r[2])+'</h3><p>'+e(r[5]||'')+'</p><div class="actions"><a href="'+e(r[4])+'" target="_blank" rel="noopener noreferrer">Open source ↗</a>'+(r[6]?'<a href="'+e(r[6])+'" target="_blank" rel="noopener noreferrer">Contact route ↗</a>':'')+'</div>'+(desk.write?'<div class="actions">'+button('Prepare outreach','source-outreach',r[0],false)+button('Save research note','source-note',r[0])+'</div>':'')+'</article>').join('');
@@ -81,10 +82,10 @@ function itemView(i){
   }
   if(desk.write&&own&&stage==='approved')controls+=button('Copy approved text','copy-approved',i.id)+(i.contactUrl?'<a class="button secondary" href="'+e(i.contactUrl)+'" target="_blank" rel="noopener noreferrer">Open contact route ↗</a>':'')+button(i.kind==='draft'?'Log publication':'Log outbound contact','record',i.id,false);
   if(desk.write)controls+=button('Log incoming reply','reply',i.id);
-  const history=(i.history||[]).map(h=>'<li><strong>'+e(h.event)+'</strong> · '+e(h.by)+'<br><small>'+e(when(h.at))+'</small>'+(h.note?'<p class="log-note">'+e(h.note)+'</p>':'')+(h.approvedDraft?'<details><summary>Approved copy</summary><p class="item-text">'+e(h.approvedDraft.body)+'</p><p>'+e(h.approvedDraft.contact)+'</p></details>':'')+'</li>').join('');
+  const history=(i.history||[]).map(h=>'<li><strong>'+e(h.event)+'</strong> · '+e(h.by)+'<br><small>'+e(when(h.at))+'</small>'+(h.note?'<p class="log-note">'+e(h.note)+'</p>':'')+(h.followUpDue?'<p>Follow up '+e(h.followUpDue)+'</p>':'')+(h.approvedDraft?'<details><summary>Approved copy</summary><p class="item-text">'+e(h.approvedDraft.body)+'</p><p>'+e(h.approvedDraft.contact)+'</p></details>':'')+'</li>').join('');
   return '<div class="content"><article class="panel"><div class="panel-head"><div><p class="eyebrow">'+e(kinds[i.kind])+' · '+e(i.reach)+'</p><h2>'+e(i.title)+'</h2></div>'+link('overview','Dashboard')+'</div>'+flow(i)+'<p>'+e(i.contact||i.place||'')+'</p><p class="item-text">'+e(i.body)+'</p>'+(i.source?'<a href="'+e(i.source)+'" target="_blank" rel="noopener noreferrer">Supporting source ↗</a>':'')+'<p class="meta">Responsible: '+e(i.assigneeName||'Unassigned')+(i.due?' · Follow up '+e(i.due):'')+(i.helper?' · AI assistance: '+e(i.helper):'')+'</p><div class="actions">'+controls+'</div></article><section class="panel"><h2>Handover</h2><div class="actions">'+(desk.write&&(!i.assigneeId||i.assigneeId===state.actor.id)&&i.status!=='done'?button(i.assigneeId?'Release my item':'Take this on','claim',i.id):'')+(desk.delegate&&desk.helpers.length?button('Assign a helper','assign',i.id):'')+(desk.write&&own?button('Prepare AI brief','brief',i.id):'')+'</div></section><section class="panel"><h2>Conversation & decision history</h2>'+(history?'<ol class="history">'+history+'</ol>':'<p>Earlier saved item. New actions are recorded here.</p>')+'</section></div>';
 }
-function render(){
+function renderPage(){
   if(!desk)return;
   const hash=location.hash.slice(1).split('?')[0];let [key,id]=hash.split('/');
   if(key==='centre001') key=id==='national'?'national':id==='local'?'sources':'overview';
@@ -97,32 +98,55 @@ function render(){
   const items=[...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
   const copy={outreach:'Choose a source, prepare the message, then request review.',content:'Keep the copy, intended channel and approval together.',conversations:'Open an item to log a reply or pick up its next follow-up.',review:'Open a submitted draft to read the exact text and record a decision.',helpers:'Choose an item to take it on, assign a contributor or prepare a brief for an AI helper.'};
   const rows=items.filter(i=>view==='outreach'?i.kind==='follow-up':view==='content'?i.kind==='draft':view==='review'?phase(i)==='review':view==='conversations'?i.kind==='follow-up'||i.history?.some(h=>h.event==='Incoming conversation note'):true);
-  main.innerHTML='<div class="content">'+title(view)+'<p>'+copy[view]+'</p><div class="actions">'+(desk.write&&view==='outreach'?button('Prepare outreach','new-outreach','',false)+link('sources','Choose a source'):desk.write&&view==='content'?button('Start a content draft','new-content','',false):'')+'</div>'+(view==='helpers'?'<section class="panel"><h3>Who can do what</h3><p>Contributors draft and log replies. An authorised human approves the copy. AI helpers work from a brief you choose to share.</p><p>'+e(desk.delegate?(desk.helpers.length?desk.helpers.map(h=>h.name).join(', ')+' can receive a handover.':'You can work solo now. Assignments become available when another contributor has a 001 account.'): 'Your access is shown beside your name.')+'</p></section>':'')+cards(rows,'No items here yet.')+'</div>';
+  main.innerHTML='<div class="content">'+title(view)+'<p>'+copy[view]+'</p>'+(view==='helpers'?'<section class="panel"><h3>Who can do what</h3><p>Contributors draft and log replies. An authorised human approves the copy. AI helpers work from a brief you choose to share.</p><p>'+e(desk.delegate?(desk.helpers.length?desk.helpers.map(h=>h.name).join(', ')+' can receive a handover.':'You can work solo now. Assignments become available when another contributor has a 001 account.'): 'Your access is shown beside your name.')+'</p></section>':'')+cards(rows,'No items here yet.')+'</div>';
 }
 
-let onSubmit,returnFocus;
+// Keep unfinished entries within this open tab when switching desks or suggestions.
+const drafts=new Map();
+let builderKey='',builderItem=null,chosenSource=null;
 function form(title,copy,fields,confirm,handler){
-  returnFocus=document.activeElement;onSubmit=handler;
-  dialog.innerHTML='<form><div class="panel-head"><h2 id="editor-title">'+e(title)+'</h2><button class="button secondary" type="button" data-close>Close</button></div><p>'+e(copy)+'</p><div class="form-grid">'+fields+'</div><p id="editor-error" role="alert"></p><div class="editor-actions"><button type="submit" class="button">'+e(confirm)+'</button></div></form>';
-  dialog.showModal();dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  const host=$('#inline-fields');
+  if(!host)return;
+  const key=JSON.stringify([view,builderItem?.id||itemId,builderItem?.version,chosenSource?.[0],builderKey,title]);
+  host.innerHTML='<form class="desk-builder"><h3 tabindex="-1">'+e(title)+'</h3><p>'+e(copy)+'</p><div class="form-grid">'+fields+'</div><p data-error role="alert"></p><div class="actions"><button type="submit" class="button">'+e(confirm)+'</button></div></form>';
+  const f=host.querySelector('form');
+  for(const [name,value] of Object.entries(drafts.get(key)||{})){
+    if(f.elements.namedItem(name))f.elements.namedItem(name).value=value;
+  }
+  f.addEventListener('invalid',ev=>{const details=ev.target.closest('details');if(details)details.open=true;},true);
+  f.oninput=()=>drafts.set(key,Object.fromEntries(new FormData(f)));
+  f.onsubmit=async ev=>{
+    ev.preventDefault();const submit=f.querySelector('[type=submit]');submit.disabled=true;
+    f.querySelector('[data-error]').textContent='';
+    try{await handler(Object.fromEntries(new FormData(f)));drafts.delete(key);if(f.isConnected)render();}
+    catch(err){f.querySelector('[data-error]').textContent=err.message;}
+    finally{submit.disabled=false;}
+  };
 }
-dialog.addEventListener('close',()=>{if(returnFocus?.isConnected)returnFocus.focus();});
-dialog.onsubmit=async ev=>{ev.preventDefault();const f=ev.target,submit=f.querySelector('[type=submit]');submit.disabled=true;$('#editor-error').textContent='';
-  try{await onSubmit(Object.fromEntries(new FormData(f)));dialog.close();render();}
-  catch(err){$('#editor-error').textContent=err.message;}finally{submit.disabled=false;}
-};
-function editor(i,kind,source){
-  const record=i||{};const title=record.title||source?.[2]||'';
-  const fields=input('title','Title',title,'text',true)+select('kind','Desk',kinds,record.kind||kind)+
-    input('contact','Recipient, outlet or publishing channel',record.contact||source?.[2]||'','text',false,180)+
-    select('reach','Reach',{local:'Local',national:'National'},record.reach||source?.[1]||(view==='national'?'national':'local'))+
-    input('contactUrl','Public contact route (optional)',record.contactUrl||source?.[6]||'','url',false,1200)+input('place','Place or electorate',record.place||'')+input('due','Follow-up date',record.due||'','date')+
-    area('body','Draft or research notes',record.body||'')+input('source','Source link',record.source||source?.[4]||'','url',false,1200)+
-    input('helper','AI helper used (optional)',record.helper||'','text',false,100)+
-    select('status','Work item',{open:'Open',done:'Closed'},record.status||'open');
-  form(i?'Edit draft':kinds[kind],i?'Saving revised copy returns it to Draft for review.':'This saves a draft in your circle.',fields,'Save draft',async data=>{
+function editor(i,kind,source,starterKey){
+  const suggestion=starters[starterKey]||starters[kind==='draft'?'update':kind==='research'?'verify':'contact'];
+  const record=i||{};
+  const seedTitle=source?source[2]+' · '+suggestion.label:suggestion.title;
+  const body=record.body || (record.history?.some(entry=>entry.event==='Incoming conversation note')?'Thank you for getting in touch. I’d like to clarify [one question] before agreeing the next step.':suggestion.body);
+  const fields=input('title','Subject',record.title??seedTitle,'text',true)+
+    input('contact','Recipient or publishing channel',record.contact??(kind!=='research'?source?.[2]:'')??'','text',false,180)+
+    area('body',kind==='research'?'Research notes':'Editable draft',body)+
+    (source?'<p class="field full">Source: <a href="'+e(source[4])+'" target="_blank" rel="noopener noreferrer">'+e(source[2])+' ↗</a></p>':'')+
+    '<details class="field full builder-details"><summary>Source, place &amp; follow-up</summary><div class="form-grid">'+
+    select('kind','Desk',kinds,record.kind||kind)+select('reach','Reach',{local:'Local',national:'National'},record.reach||source?.[1]||(view==='national'?'national':'local'))+
+    input('source','Source link',record.source??source?.[4]??'','url',false,1200)+input('contactUrl','Public contact route',record.contactUrl??source?.[6]??'','url',false,1200)+
+    input('place','Place or electorate',record.place||'')+input('due','Follow-up date',record.due||'','date')+
+    input('helper','AI helper used',record.helper||'','text',false,100)+select('status','Work item',{open:'Open',done:'Closed'},record.status||'open')+'</div></details>';
+  form(i?'Edit draft':suggestion.label,i?'Saving edits returns this item to draft.':'Adapt the suggested wording before sharing it with anyone.',fields,i?'Save changes':kind==='research'?'Save research note':'Save draft',async data=>{
     const id=await save('save',i?{...data,itemId:i.id,version:i.version}:data);
-    location.hash='item/'+(i?.id||id);notice('Draft saved.');
+    location.hash='item/'+(i?.id||id);notice('Saved.');
+  });
+}
+function startConversation(){
+  const fields=input('contact','Who contacted you?','','text',true,180)+input('title','What was it about?','','text',true)+
+    area('incomingNote','What did they say or ask?','',1500,true)+select('reach','Reach',{local:'Local',national:'National'},'local')+input('due','When do you want to follow up?','','date');
+  form('Start a conversation','Record an incoming message in your own words. Add a follow-up date if you owe someone an answer.',fields,'Save incoming conversation',async data=>{
+    const id=await save('save',{...data,kind:'follow-up',body:'',status:'open'});location.hash='item/'+id;notice('Incoming message recorded.');
   });
 }
 function stepForm(i,action){
@@ -130,10 +154,13 @@ function stepForm(i,action){
   const copy={approve:solo()?'You are the solo owner. Confirm you reviewed this exact copy. Your decision is recorded.':'Your approval applies to this exact copy. Edits require a new review.',return:'Describe the change the drafter should make.',record:'Record what you have already sent or published through the external channel.',reply:'Summarise the reply, who it came from and any agreed next step.',assign:'The selected contributor becomes responsible for this item.',submit:'The current draft will appear in the human review queue.'};
   const draft=['submit','approve'].includes(action)?'<section class="panel field full"><strong>'+e(i.title)+'</strong><p>'+e(i.contact||i.place||'')+'</p><p class="item-text">'+e(i.body)+'</p>'+(i.helper?'<p>AI assistance: '+e(i.helper)+'</p>':'')+'</section>':'';
   const fields=action==='assign'?select('targetId','Contributor',Object.fromEntries(desk.helpers.map(h=>[h.id,h.name])),i.assigneeId):draft+
-    area('note',action==='record'?'Channel, recipient and outcome':action==='reply'?'Conversation note':'Decision note','',1500,['record','reply','return'].includes(action));
-  form(titles[action],copy[action],fields,titles[action],async data=>{
+    area('note',action==='record'?'Channel, recipient and outcome':action==='reply'?'Conversation note':'Decision note','',1500,['record','reply','return'].includes(action))+
+    (['reply','record'].includes(action)?input('due','Next follow-up (optional)',i.due||'','date'):'');
+  form(titles[action],i.title+' · '+copy[action],fields,titles[action],async data=>{
     await save('step',{action,itemId:i.id,version:i.version,...data});notice('Added to the item history.');
   });
+  const note=$('#inline-fields [name=note]');
+  if(note)note.placeholder=({reply:'Who replied? What did they ask, and who will follow up?',record:'Where and when did you send or publish it? What happened?',return:'Which detail needs changing, and what would resolve it?',approve:'Optional: what evidence or wording did you check?',submit:'Optional: what would you like the reviewer to check?'})[action]||'';
 }
 function brief(i){
   const fields=input('helper','AI helper name','','text',true,100)+area('brief','Instructions to share','Prepare a draft for human review.\nTask: '+i.title+'\nPublic source: '+(i.source||'[add a source]')+'\nReturn the draft and facts that need checking.',1500,true);
@@ -143,26 +170,130 @@ function brief(i){
     catch{notice('Brief saved. Copy it from the item history.');}
   });
 }
+
+function focusBuilder(){
+  $('#inline-fields h3')?.focus({preventScroll:true});
+  $('#inline-builder')?.scrollIntoView({block:'start'});
+}
+function selectStarter(key,source,focus=false){
+  if(!desk.write||!starters[key])return;
+  builderKey=key;chosenSource=source;builderItem=null;
+  editor(null,starters[key].kind,source,key);
+  if(focus)focusBuilder();
+}
+function nextAction(i){
+  const own=!i.assigneeId||i.assigneeId===state.actor.id||desk.delegate;
+  if(phase(i)==='review'&&desk.review){
+    return solo()||![i.authorId,i.submittedBy].includes(state.actor.id)?'approve':'return';
+  }
+  if(!desk.write)return null;
+  if(phase(i)==='approved'&&own)return 'record';
+  if(phase(i)==='recorded'||!own)return 'reply';
+  if(phase(i)==='draft'&&i.body.trim()&&(i.kind==='research'||i.contact))return 'submit';
+  return phase(i)==='draft'?'edit':null;
+}
+function existingBuilder(i,action){
+  builderItem=i;builderKey=action;chosenSource=null;
+  if(!action){
+    $('#inline-fields').innerHTML='<p>Awaiting a decision from an authorised reviewer.</p>';return;
+  }
+  if(action==='edit')editor(i,i.kind);
+  else if(action==='brief')brief(i);
+  else stepForm(i,action);
+}
+function render(){
+  if(!desk)return;
+  renderPage();
+  const content=main.querySelector('.content');if(!content)return;
+  const i=desk.items.find(item=>item.id===itemId);
+  if(view==='item'&&!i)return;
+  if(!desk.write && !(desk.review&&['item','review','overview'].includes(view)))return;
+  const host=document.createElement('section');host.id='inline-builder';host.className='panel inline-builder';
+  host.innerHTML='<div data-builder-context></div><div data-suggestions class="builder-suggestions"></div><div id="inline-fields"></div>';
+  const anchor=view==='overview'?content.querySelector('.journey'):view==='item'?content.querySelector('article'):content.querySelector('.route-heading');
+  if(anchor)anchor.after(host);else content.prepend(host);
+  const context=host.querySelector('[data-builder-context]'),suggestions=host.querySelector('[data-suggestions]');
+  const recent=[...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+  const open=recent.filter(row=>row.status!=='done');
+  const waiting=recent.filter(row=>phase(row)==='review');
+  builderItem=null;builderKey='';chosenSource=null;
+  function picker(label,rows,actionFor){
+    context.innerHTML=select('builderItem',label,Object.fromEntries(rows.map(row=>[row.id,row.title])),rows[0].id);
+    const set=()=>{
+      const selected=rows.find(row=>row.id===context.querySelector('select').value);
+      existingBuilder(selected,actionFor(selected));
+      if(view==='review'&&phase(selected)==='review'&&desk.review&&actionFor(selected)==='approve')suggestions.innerHTML=button('Request changes','return',selected.id);
+      if(view==='helpers'&&desk.delegate&&desk.helpers.length)suggestions.innerHTML=button('Assign a human helper','assign',selected.id);
+    };
+    context.querySelector('select').onchange=set;set();
+  }
+  if(view==='item'){existingBuilder(i,nextAction(i));return;}
+  if(view==='review'&&waiting.length){
+    if(desk.review)picker('Submitted draft',waiting,nextAction);
+    else host.remove();
+    return;
+  }
+  if(view==='conversations'&&desk.write){
+    const threads=recent.filter(row=>row.kind==='follow-up'||row.history?.some(h=>h.event==='Incoming conversation note'));
+    if(threads.length){
+      picker('Add a reply to',threads,()=>'reply');
+      suggestions.innerHTML=button('Start a different conversation','new-thread');
+    }else{builderKey='new-thread';startConversation();}
+    return;
+  }
+  if(view==='helpers'&&desk.write){
+    const eligible=open.filter(row=>!row.assigneeId||row.assigneeId===state.actor.id||desk.delegate);
+    if(eligible.length){picker('Prepare a handover for',eligible,()=>'brief');return;}
+  }
+  if(view==='review'){
+    const candidates=open.filter(row=>phase(row)==='draft'&&desk.write&&(!row.assigneeId||row.assigneeId===state.actor.id||desk.delegate));
+    if(candidates.length){picker('Nothing queued. Prepare an existing draft',candidates,nextAction);return;}
+    context.innerHTML='<p>No drafts are awaiting review. A contributor can prepare a draft and request review from the saved item.</p>';
+  }
+  if(!desk.write){if(view!=='review')host.remove();return;}
+  if(view==='overview'){
+    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const due=open.filter(row=>(!row.assigneeId||row.assigneeId===state.actor.id)&&row.due&&row.due<=today).sort((a,b)=>a.due.localeCompare(b.due))[0];
+    const action=waiting.find(row=>desk.review&&(solo()||![row.authorId,row.submittedBy].includes(state.actor.id)));
+    if(action||due)context.innerHTML='<p><strong>'+ (action?'Ready for your review':'Follow-up due')+'</strong> · '+itemLink(action||due)+'</p>';
+  }
+  const keys=deskStarters[view]||deskStarters.overview;
+  suggestions.innerHTML=keys.map(key=>button(starters[key].label,'choose-starter',key)).join('');
+  const initialSource=view==='national'?sources.find(row=>row[0]==='inquiries'):view==='sources'?sources[0]:view==='media'?library.find(row=>row[0].startsWith('directory-national-podcasts-')):null;
+  selectStarter(keys[0],initialSource);
+}
+
+
 document.addEventListener('click',async ev=>{
   if(ev.target.closest('#desks a,.workspace-brand'))drawer(false,false);
   const b=ev.target.closest('[data-action]');if(!b||!desk)return;const {action,id}=b.dataset;
   const i=desk.items.find(row=>row.id===id);
   try{
-    if(action==='new-outreach'||action==='new-content')return editor(null,action==='new-content'?'draft':'follow-up');
-    if(action==='source-note'||action==='source-outreach')return editor(null,action==='source-note'?'research':'follow-up',library.find(row=>row[0]===id));
+    if(action==='new-outreach'||action==='new-content'){
+      if(!desk.write)return;
+      if(!$('#inline-fields'))return;
+      selectStarter(action==='new-content'?'update':'contact',null,true);return;
+    }
+    if(action==='source-note'||action==='source-outreach'){
+      const source=library.find(row=>row[0]===id);
+      selectStarter(action==='source-note'?(view==='national'?'consultation':'verify'):(view==='media'?'media':'contact'),source,true);return;
+    }
+    if(action==='choose-starter'){selectStarter(id,chosenSource,true);return;}
+    if(action==='new-thread'){const pick=$('[name=builderItem]');if(pick)pick.selectedIndex=-1;builderKey='new-thread';builderItem=null;startConversation();focusBuilder();return;}
     if(!i)throw Error('Open the latest work item.');
-    if(action==='edit')return editor(i,i.kind);
-    if(action==='brief')return brief(i);
+    builderItem=i;builderKey=action;chosenSource=null;
+    if(action==='edit'){editor(i,i.kind);focusBuilder();return;}
+    if(action==='brief'){brief(i);focusBuilder();return;}
     if(action==='copy-approved' && phase(i)==='approved'){await navigator.clipboard.writeText(i.body);notice('Approved copy is on your clipboard.');return;}
     if(action==='claim'){b.disabled=true;await save('claim',{itemId:id,version:i.version,claim:!i.assigneeId});render();notice('Responsibility updated.');return;}
-    stepForm(i,action);
+    stepForm(i,action);focusBuilder();
   }catch(err){notice(err.message);}finally{b.disabled=false;}
 });
-addEventListener('hashchange',()=>{if(dialog.open)dialog.close();drawer(false,false);render();scrollTo(0,0);$('#screen-title').focus({preventScroll:true});});
+addEventListener('hashchange',()=>{drawer(false,false);render();scrollTo(0,0);$('#screen-title').focus({preventScroll:true});});
 try{
-  await load();render();
+  await load();
   try{const rows=await json('/centre001-directory.json');if(!Array.isArray(rows))throw Error();library=[...sources,...rows];}
   catch{directoryFailed=true;}
-  if(['national','media','sources'].includes(view))libraryView();
+  render();
 }catch(err){main.innerHTML='<div class="content"><h2>Workspace unavailable</h2><p>'+e(err.message)+'</p><a href="https://members.p4a.xyz/">Membership centre</a></div>';}
 

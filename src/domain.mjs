@@ -116,6 +116,8 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
         due: data.due ? day(data.due) : '',
         status: choose(data.status, ['open', 'done'], 'status'),
       };
+      const incoming = data.incomingNote ? text(data.incomingNote,'Incoming conversation note',1500,true) : '';
+      if(incoming && (data.itemId || content.kind!=='follow-up' || !content.contact)) fail('Start the conversation with its sender and an incoming note.');
       const items = next.centre001Items ??= [];
       if (data.itemId) {
         const item = find(items, data.itemId, 'Work item');
@@ -128,7 +130,7 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
           requireOrganiser(actor);
           next.groups.push({ id: 'localcms001', name: 'P4A Command Centre 001', place: 'Australia', level: 'Working circle', description: 'Local and national civic work.', memberIds: [actor.id], public: false });
         }
-        items.push({ ...content, id: 'work-'+command.id, version: 1, phase:'draft', authorId:actor.id, history:[{at,by:actor.name,event:'Draft created',note:content.helper}], createdAt: at, updatedAt: at, updatedBy: actor.name, assigneeId: '', assigneeName: '' });
+        items.push({ ...content, id: 'work-'+command.id, version: 1, phase:'draft', authorId:actor.id, history:incoming ? [{at,by:actor.name,byId:actor.id,event:'Incoming conversation note',note:incoming}] : [{at,by:actor.name,event:'Draft created',note:content.helper}], createdAt: at, updatedAt: at, updatedBy: actor.name, assigneeId: '', assigneeName: '' });
       }
       summary = 'Saved a command centre work item.'; break;
     }
@@ -175,6 +177,10 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
         if(!actor.deskTarget) fail('Choose an authorised helper.',403);
         item.assigneeId=actor.deskTarget.id; item.assigneeName=actor.deskTarget.name;
         event.event='Assigned to '+item.assigneeName;
+      }
+      if (['record','reply'].includes(action) && Object.hasOwn(data,'due')) {
+        item.due = data.due ? day(data.due) : '';
+        event.followUpDue = item.due;
       }
       (item.history ??= []).push(event);
       item.updatedAt=at; item.updatedBy=actor.name; item.version++;

@@ -67,7 +67,15 @@ test('001 authorises reads, edits, replay and handover against the current grant
   assert.equal((await step(owner,'approve')).status,200);
   assert.equal((await step(member,'record',{note:'Recorded a publication'})).status,200);
   assert.equal((await step(member,'record',{note:'Duplicate publication'})).status,403);
-  assert.equal((await step(member,'reply',{note:'Reader requested a follow-up'})).status,200);
+  assert.equal((await step(member,'reply',{note:'Reader requested a follow-up',due:'2026-12-14'})).status,200);
+  assert.equal(state.centre001Items[0].phase,'recorded');
+  assert.equal(state.centre001Items[0].due,'2026-12-14');
+  assert.equal(state.centre001Items[0].history.at(-1).followUpDue,'2026-12-14');
+  const incoming=cmd('centre001.save',{...content,kind:'follow-up',body:'',incomingNote:'Could we discuss an accessible venue?'});
+  assert.equal((await send(member,incoming)).status,200);
+  assert.equal((await send(member,incoming)).status,200);
+  assert.equal(state.centre001Items.filter(row=>row.id==='work-'+incoming.id).length,1);
+  assert.equal(state.centre001Items.at(-1).history[0].event,'Incoming conversation note');
   assert.equal(state.centre001Items[0].history.filter(h=>h.approvedDraft).at(-1).approvedDraft.body,'Revised copy');
   state.accessControl.grants.find(g=>g.id===grant.id).status='revoked';
   assert.equal((await send(member,claim)).status,403);
