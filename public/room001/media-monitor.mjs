@@ -177,8 +177,9 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
     const newAppearances=verifiedAppearances.filter(row=>between(row.date)&&row.media==='New').sort(newest);
     const newCrossovers=verifiedCrossovers.filter(row=>between(row.date)).sort(newest);
     const map=xyzSources.filter(source=>includes([source.name,source.people,source.where,source.focus]));
-    content='<h3>Where people watch and listen</h3><p>Starting map for Australian younger news audiences and the creator-led shows crossing into politics. '+
-      'Use the publisher links to inspect the actual channel and its current audience.</p>'+
+    content='<h3>Where people watch and listen</h3><p>Starting map for Australian younger news audiences, news brands and the creator-led shows crossing into politics. '+
+      'The <a href="https://reutersinstitute.politics.ox.ac.uk/news-creators-influencers/2025/australia" target="_blank" rel="noopener noreferrer">Reuters Institute audience study</a> names Jordan Shanks, Michael West and Punters Politics, and identifies sport, comedy and lifestyle shows that hosted politicians. '+
+      'It also finds substantial attention on international personalities. Use the publisher links to inspect the actual channel and its current audience.</p>'+
       '<p><strong>'+map.length+' channels to inspect · '+newAppearances.length+' sourced new-media appearances · '+
       newCrossovers.length+' crossovers in this window</strong></p>'+
       '<div class="monitor-grid">'+map.map(source=>'<article class="panel monitor-record"><span class="eyebrow">'+e(source.where)+
