@@ -5,6 +5,7 @@ import { reviewApplications } from './application-review.mjs';
 import { AppError } from './errors.mjs';
 import { centre001Access } from './scoped-access.mjs';
 import { refreshWatches } from './centre001-research.mjs';
+import { refreshMediaMonitor } from './centre001-media.mjs';
 
 const pilotHeaders = {
   'Cache-Control': 'no-store',
@@ -14,7 +15,9 @@ const pilotHeaders = {
 export default {
   async scheduled(event, env) {
     if (env.PILOT_MODE !== 'private') return;
-    await refreshWatches(pilotStore(env,{id:'pilot-organiser',name:env.PILOT_ORGANISER_NAME}), new Date(event.scheduledTime));
+    const store=pilotStore(env,{id:'pilot-organiser',name:env.PILOT_ORGANISER_NAME});
+    const now=new Date(event.scheduledTime);
+    await Promise.all([refreshWatches(store,now),refreshMediaMonitor(store,now)]);
   },
   async fetch(request, env) {
     const url = new URL(request.url);

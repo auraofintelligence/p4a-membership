@@ -6,7 +6,7 @@ const feeds = [
 const dayMs = 86400_000;
 const brisbaneDay = new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'});
 const entity = { amp: '&', quot: '"', apos: "'", gt: '>', lt: '<' };
-const plain = value => value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+export const plain = value => value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/<[^>]+>/g, ' ').replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (_, code) => {
     if (entity[code]) return entity[code];
     const point = code[1]?.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
@@ -28,7 +28,7 @@ const matches = (entry, terms) => {
   return terms.some(term => metadata.includes(' '+term+' '));
 };
 
-async function scan(source, fetcher) {
+export async function scan(source, fetcher) {
   const response = await fetcher(source.url, { redirect:'error', signal:AbortSignal.timeout(7000) });
   if (!response.ok || !response.body) throw Error('Feed unavailable');
   const reader = response.body.getReader();
@@ -95,7 +95,8 @@ export async function findShows(topic, fetcher = fetch) {
   return (data.results ?? []).slice(0,8).flatMap(row => {
     const link = https(row.collectionViewUrl);
     return link && typeof row.collectionName === 'string' ? [{
-      title:row.collectionName.slice(0,180), publisher:String(row.artistName ?? '').slice(0,100), url:link
+      title:row.collectionName.slice(0,180), publisher:String(row.artistName ?? '').slice(0,100), url:link,
+      ...(row.feedUrl ? { feed:https(row.feedUrl) } : {})
     }] : [];
   });
 }

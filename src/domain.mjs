@@ -130,7 +130,12 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
         const topic = text(data.question.topic ?? '', 'Public search terms', 140, watch);
         content.question = { topic, watch, days:choose(data.question.days,[30,90,365],'search window'),
           nextStep:text(data.question.nextStep,'Teammate’s next step',600,true),
-          decision:text(data.question.decision ?? '','Decision retained by you',600) };
+          decision:text(data.question.decision ?? '','Decision retained by you',600),
+          links:Array.isArray(data.question.links) ? data.question.links.slice(0,8).map(ref=>{
+            const url=safeURL(ref?.url);
+            if (!url) fail('Add the public link for each source.');
+            return {label:text(ref?.label,'Public source label',150,true),url};
+          }) : [] };
       }
       const priorQuestion = items.find(item => item.id === data.itemId)?.question;
       if (priorQuestion && content.kind !== 'research') fail('Keep this item in Questions.');
@@ -203,6 +208,8 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
         event.evidence = { type, url, roleSource, day:day(data.day),
           person:text(data.person ?? '', 'Participant',140,type==='Appearance'),
           role:text(data.role ?? '', 'Office or role on that date',180,type==='Appearance'),
+          media:choose(data.media??'', ['','Traditional','New'],'media type'),
+          jurisdiction:choose(data.jurisdiction??'', ['','Federal','State / territory','Local'],'jurisdiction'),
           programme:text(data.programme,'Programme or publisher',180,true) };
       } else {
         if(!actor.deskTarget) fail('Choose an authorised helper.',403);

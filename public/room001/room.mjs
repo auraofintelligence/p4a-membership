@@ -1,10 +1,11 @@
+import {renderMediaMonitor,conversationStarter} from './media-monitor.mjs';
 import {windows,actionIcon,reportView,showsView} from './question-research.mjs';
 import {starters,deskStarters} from './starters.mjs';
 import {sources} from './sources.mjs';
 const $=s=>document.querySelector(s);
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const desks={
-  overview:['Command centre',0],questions:['Questions',1],sources:['Source library',1],media:['Media directories',6],national:['National opportunities',7],
+  overview:['Command centre',0],questions:['Questions',1],'media-monitor':['Media monitor',6],sources:['Source library',1],media:['Media directories',6],national:['National opportunities',7],
   outreach:['Outreach desk',2],content:['Content drafts',3],conversations:['Conversations',4],review:['Review queue',5],helpers:['Helpers & handovers',8],
 };
 const replyScopes={clarify:'Confirm what may be shared',reply:'Reply to sender',share:'Sender permits an attributed summary'};
@@ -41,7 +42,7 @@ document.addEventListener('keydown',ev=>{if(!menu.classList.contains('open'))ret
 });
 function nav(){
   const group=(name,keys)=>'<div class="nav-group"><p class="nav-heading">'+name+'</p>'+keys.map(key=>'<a href="#'+key+'" '+(view===key?'aria-current="page"':'')+'>'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+desks[key][0]+'</a>').join('')+'</div>';
-  $('#desks').innerHTML=group('Explore',['overview','questions','sources','media','national'])+group('Your workspace',['outreach','content','conversations','review','helpers']);
+  $('#desks').innerHTML=group('Explore',['overview','questions','media-monitor','sources','media','national'])+group('Your workspace',['outreach','content','conversations','review','helpers']);
 }
 function cards(items,empty){
   return items.length?'<div class="project-grid work-cards">'+items.map(i=>'<article class="project-card"><span class="source-category">'+e(kinds[i.kind])+' · '+e(i.reach)+'</span><h3>'+itemLink(i)+'</h3><p>'+e(i.contact||i.place||'')+'</p><span class="phase">'+phases[phase(i)]+'</span><p class="small">'+e(i.assigneeName||'Unassigned')+(i.due?' · Follow up '+e(i.due):'')+'</p></article>').join('')+'</div>':'<div class="empty-state"><p>'+e(empty)+'</p></div>';
@@ -51,7 +52,7 @@ function journey(){
   return '<section class="journey"><h2>Outreach flow</h2><ol>'+steps.map(([key,label])=>'<li><a href="#'+key+'">'+sprite(desks[key][1])+e(label)+'</a></li>').join('')+'</ol></section>';
 }
 function overview(){
-  const tiles=[['questions','Connect context, teammates and public research'],['outreach','Prepare a contact or follow-up'],['content','Write and revise material'],['conversations','Pick up a reply'],['review','Check work before it goes out'],['helpers','Hand work to a person or AI'],['national','Explore federal sources']];
+  const tiles=[['media-monitor','See who spoke where and follow crossovers'],['questions','Connect context, teammates and public research'],['outreach','Prepare a contact or follow-up'],['content','Write and revise material'],['conversations','Pick up a reply'],['review','Check work before it goes out'],['helpers','Hand work to a person or AI'],['national','Explore federal sources']];
   const waiting=desk.items.filter(i=>phase(i)==='review');
   return '<section class="dashboard-hero"><img src="/room001/point-lookout.jpg" alt="Main Beach from Point Lookout on Minjerribah"><p class="eyebrow">P4A · Local and national</p><h2>Your local<br>command centre.</h2><div class="actions hero-actions">'+link('outreach','Open outreach desk')+link('media','Browse media')+link('sources','Open source library')+'</div></section><p class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:View_of_Main_Beach_from_Point_Lookout_(North_Stradbroke_Island).JPG">Main Beach, Point Lookout</a> · S. Newrick · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped and overlaid.</p><div class="content">'+journey()+'<section class="command-actions"><div class="panel-head"><h2>Your workspace</h2></div><div class="command-grid">'+tiles.map(([key,copy])=>'<a class="command-action desk-link" href="#'+key+'">'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+'<span><strong>'+desks[key][0]+'</strong><small>'+copy+'</small></span><span class="command-arrow" aria-hidden="true">↗</span></a>').join('')+'</div></section><div class="panel-head"><h2>Pick up your work</h2>'+link('review',waiting.length+' awaiting review')+'</div>'+cards([...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,6),'Choose a source or start an outreach draft to begin.')+'</div>';
 }
@@ -90,6 +91,31 @@ function itemView(i){
   const parent=desk.items.find(row=>row.id===i.questionId);
   return '<div class="content"><article class="panel"><div class="panel-head"><div><p class="eyebrow">'+e(kinds[i.kind])+' · '+e(i.reach)+'</p><h2>'+e(i.title)+'</h2></div>'+link('overview','Dashboard')+'</div>'+flow(i)+(parent?'<p>Linked question · '+itemLink(parent)+'</p>':'')+'<p>'+e(i.contact||i.place||'')+'</p><p class="item-text">'+e(i.body)+'</p>'+(i.source?'<a href="'+e(i.source)+'" target="_blank" rel="noopener noreferrer">Supporting source ↗</a>':'')+'<p class="meta">Responsible: '+e(i.assigneeName||'Unassigned')+(i.due?' · Follow up '+e(i.due):'')+(i.helper?' · AI assistance: '+e(i.helper):'')+'</p><div class="actions">'+controls+'</div></article><section class="panel"><h2>Handover</h2><div class="actions">'+(desk.write&&(!i.assigneeId||i.assigneeId===state.actor.id)&&i.status!=='done'?button(i.assigneeId?'Release my item':'Take this on','claim',i.id):'')+(desk.delegate&&desk.helpers.length?button('Assign a helper','assign',i.id):'')+(desk.write&&own?button('Prepare AI brief','brief',i.id):'')+'</div></section><section class="panel"><h2>Conversation & decision history</h2>'+(history?'<ol class="history">'+history+'</ol>':'<p>Earlier saved item. New actions are recorded here.</p>')+'</section></div>';
 }
+let mediaReport;
+let mediaRequest;
+function showMediaMonitor(){
+  const refresh = desk.write ? async () => {
+    const button=$('#monitor-refresh');
+    button.disabled=true;
+    const status=$('#monitor-message');
+    status.textContent='Checking the media archive and discovering podcast sources…';
+    try {
+      mediaReport=await json('/api/001/media',{method:'POST'});
+      await load();
+      if(view==='media-monitor')showMediaMonitor();
+    } catch(error) { status.textContent=error.message; }
+    finally { button.disabled=false; }
+  } : null;
+  renderMediaMonitor(main,{e,report:mediaReport,items:desk.items,write:desk.delegate && desk.write,refresh});
+  if(mediaReport!==undefined || mediaRequest)return;
+  mediaRequest=json('/api/001/media').then(report=>{
+    if(mediaReport===undefined)mediaReport=report;
+    if(view==='media-monitor')showMediaMonitor();
+  }).catch(error=>{
+    if(view==='media-monitor')$('#monitor-message').textContent=error.message;
+  }).finally(()=>{mediaRequest=null;});
+}
+
 function renderPage(){
   if(!desk)return;
   const hash=location.hash.slice(1).split('?')[0];let [key,id]=hash.split('/');
@@ -99,6 +125,7 @@ function renderPage(){
   $('#identity').textContent=state.actor.name+' · '+(desk.owner?'Workspace owner':desk.review?'Reviewer':desk.write?'Contributor':'Reader');$('#identity').classList.add('connected');$('#quick').hidden=!desk.write;
   if(['national','media','sources'].includes(view))return libraryView();
   if(view==='overview'){main.innerHTML=overview();return;}
+  if(view==='media-monitor'){showMediaMonitor();return;}
   if(view==='questions'){
     main.innerHTML='<div class="content">'+title(view)+cards(desk.items.filter(item=>item.question),'Saved questions will appear here.')+'</div>';
     return;
@@ -219,6 +246,7 @@ function existingBuilder(i,action){
 function render(){
   if(!desk)return;
   renderPage();
+  if(view==='media-monitor')return;
   const content=main.querySelector('.content');if(!content)return;
   const i=desk.items.find(item=>item.id===itemId);
   if(view==='item'&&!i)return;
@@ -242,7 +270,7 @@ function render(){
     };
     context.querySelector('select').onchange=set;set();
   }
-  if(view==='questions'){if(desk.delegate && desk.write)questionForm();else host.remove();return;}
+  if(view==='questions'){if(desk.delegate && desk.write){const id=new URLSearchParams(location.hash.split('?')[1]).get('trail');builderKey=id||'';questionForm(null,conversationStarter(id));}else host.remove();return;}
   if(view==='item'&&i.question){host.hidden=true;return;}
   if(view==='item'){existingBuilder(i,nextAction(i));return;}
   if(view==='review'&&waiting.length){
@@ -290,11 +318,11 @@ function questionField(value=''){
 function iconButton(name,label,action,id=''){
   return '<button type="button" class="button secondary action-button" data-action="'+action+'" data-id="'+e(id)+'">'+actionIcon(name)+e(label)+'</button>';
 }
-function questionForm(item){
-  const q = item?.question ?? {};
-  const fields = input('title','What question needs an answer?',item?.title,'text',true)+
+function questionForm(item,starter){
+  const q = item?.question ?? starter?.question ?? {};
+  const fields = input('title','What question needs an answer?',item?.title??starter?.title,'text',true)+
     select('reach','Reach',{local:'Local',national:'National'},item?.reach??'local')+
-    area('body','What you know, and why this matters',item?.body??'')+
+    area('body','What you know, and why this matters',item?.body??starter?.body??'')+
     area('nextStep','What should a teammate bring back?',q.nextStep??'',600,true)+
     area('decision','What decision stays with you or the group?',q.decision??'',600)+
     input('topic','Public search terms, separated by commas',q.topic??'')+
@@ -308,7 +336,7 @@ function questionForm(item){
     fields,'Save question',async data=>{
       const {topic,days,watch,nextStep,decision,...record} = data;
       const id = await save('save',{
-        ...record, kind:'research', question:{topic,days:Number(days),watch:watch==='yes',nextStep,decision},
+        ...record, kind:'research', question:{topic,days:Number(days),watch:watch==='yes',nextStep,decision,links:q.links},
         ...(item?{itemId:item.id,version:item.version}:{})
       });
       location.hash='item/'+(item?.id??id);notice('Question saved.');
@@ -339,6 +367,8 @@ function questionPanel(item){
     '<p class="item-text">'+e(question.nextStep)+'</p><p><strong>Responsible</strong> · '+e(item.assigneeName||'Available to take on')+'</p>'+
     (question.decision?'<p class="item-text"><strong>Decision retained</strong> · '+e(question.decision)+'</p>':'')+
     (item.due?'<p>Next check-in '+e(item.due)+'</p>':'')+
+    (question.links?.length?'<details><summary>Public sources carried forward</summary><ul>'+
+      question.links.map(ref=>'<li><a href="'+e(ref.url)+'" target="_blank" rel="noopener noreferrer">'+e(ref.label)+' ↗</a></li>').join('')+'</ul></details>':'')+
     '<div class="actions">'+handover+
     (desk.write && item.status==='open' && (!item.assigneeId||item.assigneeId===state.actor.id)?button(item.assigneeId?'Release this question':'Take this question on','claim',item.id):'')+
     '</div></section><section class="panel"><h3>'+actionIcon('incoming')+'Conversation and evidence</h3>'+
@@ -356,6 +386,8 @@ function evidenceForm(item,finding){
   const fields=select('type','What did you confirm?',types,'Background')+
     input('day','Date of appearance or publication',finding?.day??'','date',true)+
     input('programme','Programme or publisher',finding?.publisher??'','text',true,180)+
+    select('media','Media type',{'':'Choose where relevant',Traditional:'Traditional radio, TV or press',New:'New media or independent podcast'},'')+
+    select('jurisdiction','Jurisdiction',{'':'Choose where relevant',Federal:'Federal','State / territory':'State or territory',Local:'Local council'},'')+
     input('url','Original link',finding?.url??'','url',true,1200)+
     input('person','Who took part?','','text',false,140)+
     input('role','Their office or role on that date','','text',false,180)+

@@ -441,3 +441,11 @@ A Questions entry keeps the owner's account, the result a teammate should bring 
 The question can run a 30, 90 or 365 day keyword check of the dated entries available from ABC News Politics, Democracy Sausage and Hello Sport. An open question can opt into a daily report at 6:30 am Brisbane time. The collector reads fixed public feeds, matches keywords within 001 and reports coverage. Find more podcasts sends the explicit public keywords to Apple Podcasts when requested. A human can record an appearance, crossover, answer or correction with the original public source. An appearance needs the role as of that date and a source for it. Outreach uses its existing review and dispatch record.
 
 ImageGen created the six action sprites for capturing a question, handing over, receiving contact, searching, checking evidence and reading a report. Each sprite has a visible text label.
+
+### Media monitor and the next great conversation
+
+The monitor opens at the December 2026 research baseline, with dated interviews and original publisher or transcript links. The 30, 90 and 365 day views use an editable Brisbane date. Traditional outlets retain their category when they republish an interview as a podcast. Independent and digital-first publishers appear under New media. Crossovers include show collaborations, shared guests and cross-genre interviews.
+
+The 6:30 am Brisbane refresh checks the Prime Minister’s published media archive and samples public podcast feeds. Apple Podcasts searches add show candidates, and eligible feeds rotate into later checks. The report lists coverage and shows automated leads beside the sourced baseline. Contributors can add further checked appearances or crossovers through a linked question. Role evidence and the original recording establish who took part.
+
+Conversation trails connect original source links to a question, context and a specific follow-up. Continue in Questions carries these into the private handover workflow. Download source trail exports the public references and the question as JSON.
