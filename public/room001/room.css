@@ -60,6 +60,25 @@ dialog{max-height:88dvh;overflow:auto}dialog label.field{display:grid;gap:4px}.f
 .monitor-record h4{margin-block:.35rem;font-size:1.15rem}
 .monitor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:.8rem;margin-block:1rem}
 .monitor-grid .monitor-record{margin:0}
+.office-visual{display:flex;align-items:center;gap:.6rem;margin-bottom:.45rem}
+.office-portrait{position:relative;display:grid;place-items:center;width:3.8rem;height:3.8rem;flex:none;border-radius:1rem;background:#5e367e;color:white;font-weight:800;overflow:hidden}
+.office-portrait.atlas-a,.office-portrait.atlas-b,.office-portrait.atlas-c{color:transparent;background-repeat:no-repeat;background-color:#e7dcea}
+.office-portrait.atlas-a{background-image:url('/room001/office-avatars-a.webp');background-size:400% 400%}
+.office-portrait.atlas-b{background-image:url('/room001/office-avatars-b.webp');background-size:400% 400%}
+.office-portrait.atlas-c{background-image:url('/room001/office-avatars-c.webp');background-size:400% 300%}
+.office-portrait.slot0{background-position:0 0}.office-portrait.slot1{background-position:33.333% 0}.office-portrait.slot2{background-position:66.667% 0}.office-portrait.slot3{background-position:100% 0}
+.office-portrait.slot4{background-position:0 33.333%}.office-portrait.slot5{background-position:33.333% 33.333%}.office-portrait.slot6{background-position:66.667% 33.333%}.office-portrait.slot7{background-position:100% 33.333%}
+.office-portrait.slot8{background-position:0 66.667%}.office-portrait.slot9{background-position:33.333% 66.667%}.office-portrait.slot10{background-position:66.667% 66.667%}.office-portrait.slot11{background-position:100% 66.667%}
+.office-portrait.slot12{background-position:0 100%}.office-portrait.slot13{background-position:33.333% 100%}.office-portrait.slot14{background-position:66.667% 100%}.office-portrait.slot15{background-position:100% 100%}
+.office-portrait.atlas-c.slot4{background-position:0 50%}.office-portrait.atlas-c.slot5{background-position:33.333% 50%}.office-portrait.atlas-c.slot6{background-position:66.667% 50%}.office-portrait.atlas-c.slot7{background-position:100% 50%}
+.office-portrait.atlas-c.slot8{background-position:0 100%}.office-portrait.atlas-c.slot9{background-position:33.333% 100%}.office-portrait.atlas-c.slot10{background-position:66.667% 100%}.office-portrait.atlas-c.slot11{background-position:100% 100%}
+.portfolio-sprites{display:flex;align-items:center;flex-wrap:wrap;gap:.15rem}
+.portfolio-sprite{display:inline-block;width:3.3rem;height:3.3rem;flex:none;background-repeat:no-repeat;background-size:400% 300%}
+.portfolio-sprite.a{background-image:url('/room001/portfolio-sprites-a.webp')}
+.portfolio-sprite.b{background-image:url('/room001/portfolio-sprites-b.webp')}
+.portfolio-sprite.i0{background-position:0 0}.portfolio-sprite.i1{background-position:33.333% 0}.portfolio-sprite.i2{background-position:66.667% 0}.portfolio-sprite.i3{background-position:100% 0}
+.portfolio-sprite.i4{background-position:0 50%}.portfolio-sprite.i5{background-position:33.333% 50%}.portfolio-sprite.i6{background-position:66.667% 50%}.portfolio-sprite.i7{background-position:100% 50%}
+.portfolio-sprite.i8{background-position:0 100%}.portfolio-sprite.i9{background-position:33.333% 100%}.portfolio-sprite.i10{background-position:66.667% 100%}.portfolio-sprite.i11{background-position:100% 100%}
 .monitor-filters{margin-block:.6rem}
 .monitor-filters summary{cursor:pointer;padding:.3rem 0}
 #monitor-message:empty{display:none}

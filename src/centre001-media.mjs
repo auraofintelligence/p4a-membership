@@ -7,11 +7,18 @@ const pmArchive='https://www.pm.gov.au/media';
 const zoneDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'});
 const primaryFeeds=[
   {name:'Kevin Rudd’s media archive',url:'https://kevinrudd.com/media?format=rss',watchedPerson:'Kevin Rudd'},
+  {name:'The Daily Aus',homepage:'https://webhooks.thedailyaus.com.au/',url:'https://feeds.megaphone.fm/DAH3715264617',media:'New'},
+  {name:'Punters Politics',homepage:'https://www.youtube.com/@punterspolitics',url:'https://feeds.megaphone.fm/FLGCT5300732694',media:'New',showPageFallback:true},
+  {name:'The Briefing',homepage:'https://play.listnr.com/podcast/the-briefing',url:'https://www.omnycontent.com/d/playlist/820f09cf-2ace-4180-a92d-aa4c0008f5fb/043e2cc8-6045-47cd-af36-ab98000641fa/16e65677-c110-4ef1-a534-ab980006a91f/podcast.rss',media:'New',showPageFallback:true},
+  {name:'Betoota Talks',homepage:'https://www.betootaadvocate.com/betoota-podcast/',url:'https://www.omnycontent.com/d/playlist/d3d56d8d-11c9-411a-aade-af8f001be4a7/9f15e84a-d445-453a-8af2-af8f01765c36/5f80b78c-7adf-4b90-abed-af8f01765c4d/podcast.rss',media:'New'},
+  {name:'Green Left',homepage:'https://www.greenleft.org.au/podcasts',url:'https://feed.podbean.com/greenleftonline/feed.xml',media:'New'},
+  {name:'UNEMPLOYABLE',homepage:'https://podcasts.apple.com/au/podcast/unemployable/id1725825261',url:'https://anchor.fm/s/109fe29dc/podcast/rss',media:'New'},
+  {name:'The Canberra Playbook',homepage:'https://podcasts.apple.com/au/podcast/politico-the-canberra-playbook/id6819366783',url:'https://feeds.megaphone.fm/POLL8341583703',media:'New'},
   {name:'Lamestream',homepage:'https://www.lamestream.com.au/tag/podcasts/',url:'https://www.lamestream.com.au/tag/podcasts/rss/'},
   {name:'The Moment with Myf Warhurst',homepage:'https://shows.acast.com/the-moment-with-myf-warhurst',url:'https://feeds.acast.com/public/shows/the-moment-with-myf-warhurst'},
   {name:'Democracy Sausage',homepage:'https://shows.acast.com/democracy-sausage',url:'https://feeds.acast.com/public/shows/democracy-sausage'}
 ];
-const queries=['Australian politics independent','Australian housing podcast','Australian current affairs media'];
+const queries=['Australian politics independent','Australian housing podcast','Australian current affairs media','Australian politics Gen Z creators','Australian political commentary YouTube'];
 const politicsFeed={name:'ABC News Politics',url:'https://www.abc.net.au/news/feed/104217372/rss.xml'};
 const issue=/politic|electoral|government|parliament|minister|housing|renters?|council|regulation|public service|accountab|citizens?|complaint|cost of living|polic(?:y|ies)/i;
 const bridge=/cross[\s-]?over|special collaborat|guest host|co[\s-]?host of|founder of|previous appearance|joins (?:us|the show).{0,80}podcast|from the .{2,45} podcast/i;
@@ -23,6 +30,9 @@ function allowedFeed(value) {
     if (url.hostname==='feeds.acast.com' && /^\/public\/shows\/[a-z0-9][a-z0-9-]{1,120}\/?$/i.test(url.pathname)) return url.href;
     if (url.hostname==='rss.acast.com' && /^\/[a-z0-9][a-z0-9-]{1,120}\/?$/i.test(url.pathname)) return 'https://feeds.acast.com/public/shows'+url.pathname;
     if (url.hostname==='www.omnycontent.com' && /^\/d\/playlist\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/podcast\.rss$/i.test(url.pathname)) return url.href;
+    if (url.hostname==='feeds.megaphone.fm' && /^\/[A-Z]{3,8}\d{6,14}$/.test(url.pathname)) return url.href;
+    if (url.hostname==='feed.podbean.com' && /^\/[a-z0-9-]{2,80}\/feed\.xml$/i.test(url.pathname)) return url.href;
+    if (url.hostname==='anchor.fm' && /^\/s\/[a-z0-9]{6,16}\/podcast\/rss$/i.test(url.pathname)) return url.href;
     return '';
   } catch { return ''; }
 }
@@ -89,7 +99,7 @@ export async function discoverMedia(previous={},now=new Date(),fetcher=fetch) {
   const watched=unique([insiders,breakfast,...primaryFeeds,
     ...[...otherFeeds.slice(outletOffset),...otherFeeds.slice(0,outletOffset)].slice(0,3),...rotating]);
   const [archive,feeds,roster,portfolioScans,news]=await Promise.all([archiveRequest,
-    Promise.allSettled(watched.map(feed=>scan(feed,fetcher,28))),rosterRequest,portfolioRequest,politicsRequest]);
+    Promise.allSettled(watched.map(feed=>scan(feed,fetcher,16))),rosterRequest,portfolioRequest,politicsRequest]);
   const ministry=roster??previous.ministry??federalMinistry;
   const watch=indexWatch(ministry);
   const interviewLeads=feeds.flatMap((result,index)=>(result.value?.items??[]).flatMap(item=>{
@@ -101,11 +111,12 @@ export async function discoverMedia(previous={},now=new Date(),fetcher=fetch) {
         ? [{name:source.watchedPerson,party:'Non-party watch'}] : [])
       : matchInterviewLeads(item,watch);
     return matches.map(({name,party})=>({person:name,party,date:day,title:item.title,outlet:source.name,
-      media:source.media??(source.watchedPerson?'':'New'),url:item.url}));
+      media:source.media??(source.watchedPerson?'':'New'),url:item.url,
+      ...(item.listingOnly?{episodeId:item.episodeId,listingOnly:true}:{})}));
   }));
   const crossovers=feeds.flatMap((result,index)=>(result.value?.items??[]).flatMap(item=>{
     const metadata=item.title+' '+item.description;
-    if (watched[index].watchedPerson||watched[index].media==='Traditional'||!issue.test(metadata)||!bridge.test(metadata)) return [];
+    if (item.listingOnly||watched[index].watchedPerson||watched[index].media==='Traditional'||!issue.test(metadata)||!bridge.test(metadata)) return [];
     return [{title:item.title,date:zoneDate.format(item.date),publisher:watched[index].name,url:item.url}];
   }));
   return {
@@ -116,7 +127,8 @@ export async function discoverMedia(previous={},now=new Date(),fetcher=fetch) {
     portfolioAppearances:recent(unique([...(previous.portfolioAppearances??[]),...portfolioScans.flatMap(result=>result.rows)]
       .map(row=>({...row,id:row.person+' '+row.url})),'id')
       .filter(row=>row.date<=date),cutoff,100),
-    interviewLeads:recent(unique([...(previous.interviewLeads??[]),...interviewLeads].map(row=>({...row,id:row.person+' '+row.url})),'id'),cutoff,180),
+    interviewLeads:recent(unique([...(previous.interviewLeads??[]),...interviewLeads]
+      .map(row=>({...row,id:row.person+' '+(row.episodeId??row.url)})),'id'),cutoff,180),
     headlines:recent(unique([...(previous.headlines??[]),...(news?.items??[]).map(row=>({date:zoneDate.format(row.date),title:row.title,url:row.url}))]),cutoff,80),
     crossovers:recent(unique([...(previous.crossovers??[]),...crossovers]),cutoff,90),
     coverage:[

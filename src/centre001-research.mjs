@@ -47,10 +47,13 @@ export async function scan(source, fetcher, limit=100) {
         const entry = buffer.slice(start < 0 ? 0 : start, end);
         buffer = buffer.slice(end + 7);
         const title = readTag(entry, 'title').slice(0, 180);
-        const url = https(readTag(entry, 'link'));
+        const link = https(readTag(entry, 'link'));
+        const episodeId=readTag(entry,'guid');
+        const url = link || (source.showPageFallback&&episodeId ? https(source.homepage) : '');
         const date = Date.parse(readTag(entry, 'pubDate'));
         if (title && url && Number.isFinite(date)) {
-          items.push({ title, url, date, description: readTag(entry, 'description').slice(0, 2000), publisher: source.name, kind: source.kind });
+          items.push({ title, url, date, description: readTag(entry, 'description').slice(0, 2000), publisher: source.name, kind: source.kind,
+            ...(!link?{episodeId,listingOnly:true}:{}) });
         }
       }
     }

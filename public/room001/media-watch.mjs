@@ -8,6 +8,7 @@ const finance='https://ministers.finance.gov.au/financeminister/transcript/';
 export const watchedAppearances=[
   ['2026-10-13','Milton Dick','Speaker of the House · President of the Inter-Parliamentary Union','Federal','Traditional','ABC Radio National Breakfast','Sally Sara','What the IPU presidency means for parliamentary cooperation',abc+'radio-national-breakfast-milton-dick/107258786',speaker,'Non-party watch'],
   ...[
+    ['2026-09-14','New','Betoota Talks','Clancy Overell and Errol Parker','Homecoming interview on his time in politics and relationship with Xi Jinping','https://podcasts.apple.com/nz/podcast/kevin-rudds-homecoming-live-from-eumundi-writers-festival/id1350346878?i=1000789368641'],
     ['2026-11-11','New','Jan Růžička and Dan Vořechovský','Jan Růžička and Dan Vořechovský','Xi Jinping’s leadership, the Chinese economy and investment in AI','https://kevinrudd.com/media/xis-china-strong-or-fragile-ruzicka-amp-vorechovsky'],
     ['2026-11-10','Traditional','Neue Zürcher Zeitung','','China’s military posture, Taiwan and the West’s response','https://kevinrudd.com/media/china-geht-voran-wir-im-westen-bleiben-stehen-neue-zurcher-zeitung'],
     ['2026-11-02','New','The Rest Is Politics: Leading','Rory Stewart and Alastair Campbell','Xi’s approach to diplomacy, AI and Taiwan','https://kevinrudd.com/media/kevin-rudd-on-the-rest-is-politics'],
@@ -33,6 +34,10 @@ export const watchedAppearances=[
 ];
 
 export const addedCrossovers=[
+  ['2026-10-20','The Briefing with Tom Ballard of Serious Danger','Podcast host visits another show','Ballard joined Sacha Barbour Gatt to discuss the Greens’ strategy and current allegations.','https://podcasts.apple.com/au/podcast/the-latest-on-the-helen-haines-attack-the-greens/id1507116817?i=1000797139843'],
+  ['2026-09-21','Betoota Talks with Paul Barry','News and satire crossover','The former Media Watch host discussed his reporting on Whyalla with the Betoota team.','https://podcasts.apple.com/us/podcast/the-great-rort-of-whyalla-featuring-paul-barry/id1350346878?i=1000790824004'],
+  ['2026-09-14','Betoota Talks with Kevin Rudd','Politics and satire crossover','Clancy Overell and Errol Parker hosted Rudd for a live Eumundi conversation about his life, politics and China.','https://podcasts.apple.com/nz/podcast/kevin-rudds-homecoming-live-from-eumundi-writers-festival/id1350346878?i=1000789368641'],
+  ['2026-06-08','On It Off It with Konrad Benjamin of Punter’s Politics','Podcast host visits another show','Benjamin discussed the budget, One Nation and the media with Fergus Neal.','https://www.youtube.com/watch?v=BVSFEAwjPns'],
   ['2026-10-07','Punters Politics with Adam Morris from ReDriven','Public policy and specialist media','A motoring channel host and a politics podcast discuss vehicle policy and regulation.','https://podcasts.apple.com/za/podcast/the-car-spiracy-why-the-government-decides-what-car/id1750404106?i=1000793514883'],
   ['2026-07-14','Piers Morgan Uncensored with Karl Stefanovic','Reciprocal interviews','Stefanovic appeared on Morgan’s show after Morgan visited his. Follow the two accounts of reporting, free speech and Australian political reactions.','https://www.youtube.com/watch?v=qQAYjga2iPE','https://www.youtube.com/watch?v=Cl5ewOSCRjI'],
   ['2026-07-01','The Karl Stefanovic Show with Piers Morgan','Reciprocal interviews','The two hosts discussed political reporting, their own work and their decisions about who to interview.','https://www.youtube.com/watch?v=Cl5ewOSCRjI'],

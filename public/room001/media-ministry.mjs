@@ -194,7 +194,7 @@ export const federalMinistry=[
   {
     "name": "Rebecca White",
     "offices": "Assistant Minister for Women, Assistant Minister for Health and Aged Care, Assistant Minister for Indigenous Health",
-    "profile": ""
+    "profile": "https://ministers.pmc.gov.au/white"
   },
   {
     "name": "Andrew Charlton",
