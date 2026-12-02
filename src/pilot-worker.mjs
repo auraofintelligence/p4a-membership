@@ -3,6 +3,9 @@ import { verifiedPilotClaims, legacyPilotIdentity, resolvePilotActor } from './p
 import { pilotStore } from './pilot-store.mjs';
 import { reviewApplications } from './application-review.mjs';
 import { AppError } from './errors.mjs';
+import { centre001Access } from './scoped-access.mjs';
+import { refreshWatches } from './centre001-research.mjs';
+import { refreshMediaMonitor } from './centre001-media.mjs';
 
 const pilotHeaders = {
   'Cache-Control': 'no-store',
@@ -10,7 +13,16 @@ const pilotHeaders = {
 };
 
 export default {
+  async scheduled(event, env) {
+    if (env.PILOT_MODE !== 'private') return;
+    const store=pilotStore(env,{id:'pilot-organiser',name:env.PILOT_ORGANISER_NAME});
+    const now=new Date(event.scheduledTime);
+    await Promise.all([refreshWatches(store,now),refreshMediaMonitor(store,now)]);
+  },
   async fetch(request, env) {
+    const url = new URL(request.url);
+    const dedicated = url.hostname === 'localcms001.p4a.xyz';
+    const deskEntry = ['/001','/001/'].includes(url.pathname) || (dedicated && url.pathname === '/');
     if (env.PILOT_MODE !== 'private') {
       return json({ error: 'The private pilot is not configured.' }, 503, pilotHeaders);
     }
@@ -60,7 +72,9 @@ export default {
 
     let actor;
     try {
-      actor = resolvePilotActor(await store.read(),claims,env);
+      const snapshot = await store.read();
+      actor = resolvePilotActor(snapshot,claims,env);
+      if (actor && (deskEntry || path.startsWith('/room001/') || path === '/centre001-directory.json') && !centre001Access(snapshot,actor)) return json({error:'This directory requires access to 001.'},403,pilotHeaders);
     } catch {
       return json({ error: 'The pilot database is unavailable.' }, 503, pilotHeaders);
     }
@@ -73,7 +87,9 @@ export default {
 
     if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405, pilotHeaders);
     if (!env.ASSETS) return json({ error: 'The pilot interface is unavailable.' }, 503, pilotHeaders);
-    const response = await env.ASSETS.fetch(request);
+    const assetPath = deskEntry ? '/room001/' : dedicated && path === '/favicon.ico' ? '/room001/mark.svg' : path;
+    const assetRequest = assetPath !== path ? new Request(new URL(assetPath,request.url),request) : request;
+    const response = await env.ASSETS.fetch(assetRequest);
     const secured = new Response(response.body, response);
     for (const [key, value] of Object.entries({ ...securityHeaders, ...pilotHeaders })) secured.headers.set(key, value);
     return secured;

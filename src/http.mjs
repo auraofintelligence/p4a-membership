@@ -1,5 +1,7 @@
 import { AppError, executeCommand, normaliseState, publicProjection, gamifyProjection } from './domain.mjs';
-import { authorisedDomainActor, accessOverview, changeAccess } from './scoped-access.mjs';
+import { authorisedDomainActor, accessOverview, changeAccess, centre001Access } from './scoped-access.mjs';
+import { collectResearch, researchReport, findShows } from './centre001-research.mjs';
+import { refreshMediaMonitor } from './centre001-media.mjs';
 import { authorisedProjection } from './scoped-projection.mjs';
 import { realWebmasterPreview, fixtureOverview, fixtureView } from './webmaster-preview.mjs';
 import { committeeProjection, committeeDocument, executeCommitteeCommand, guardCommitteeTask } from './committee-governance.mjs';
@@ -53,6 +55,22 @@ export async function api(request, { store, getActor, mode, workspace, demoSessi
       return json(projection);
     }
     if (!actor) return json({ error: 'Sign in before opening private workspace records.' }, 401);
+    if (url.pathname === '/api/001/media') {
+      const access = mode === 'pilot' && centre001Access(state, actor);
+      if (!access) throw new AppError('This report requires 001 access.',403);
+      if (request.method === 'GET') return json(state.centre001Media ?? null);
+      if (!access.write) throw new AppError('Refreshing the monitor requires contributor access.',403);
+      return json(await refreshMediaMonitor(store));
+    }
+    if (url.pathname === '/api/001/research' && request.method === 'POST') {
+      if (mode !== 'pilot' || !centre001Access(state,actor)?.write) throw new AppError('This action requires 001 contributor access.',403);
+      const data = await readBody(request);
+      if (typeof data?.topic !== 'string' || !data.topic.trim() || data.topic.length > 140 || ![30,90,365].includes(data.days)) {
+        throw new AppError('Enter public keywords and choose a search window.',400);
+      }
+      if (data.directory === true) return json({ shows:await findShows(data.topic.trim()) });
+      return json(researchReport(await collectResearch(),data.topic.trim(),data.days));
+    }
     if (url.pathname === '/api/export' && request.method === 'GET') return json(authorisedProjection(state, actor, mode, workspace), 200, { 'Content-Disposition': 'attachment; filename="p4a-workspace-export.json"' });
     // Existing verified private pilot organiser can inspect fictional examples
     // without migrating their account. This is not real Webmaster authority.

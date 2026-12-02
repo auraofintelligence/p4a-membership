@@ -415,3 +415,49 @@ Static assets avoid Worker request charges only when they do not invoke Worker c
 - [ ] Film profiles, groups/projects, civic learning and game logs using fictional records; identify read-only examples and demonstrate returning to the working workspace.
 - [ ] Hold joining, identity checks, admission, recovery, payment and public-disclosure tutorials until their real workflows pass the checks above.
 - [ ] Record the source/deployment version used in each video and its help destination; do not present recording tools or other pending services as available.
+
+## Command Centre 001
+
+The private centre at `/001` brings the Redlands research, drafting and follow-up desks into the membership workspace. Local and national items share a workboard with place, source, due date, status and voluntary handover. The verified pilot owner can start alone. A first save creates the private 001 working group. A distinct scoped account needs an explicit `centre001.view` grant in that group to see items, plus `centre001.write` to edit or take one on. Production collaborator access still depends on provisioning a distinct account and enabling scoped access. The public preview contains no working records. Public source links from the Redlands reference directories are based on work by Luke Nathan Hayes / Strange But True / Aura of Intelligence under the Strange But True Public Source Licence.
+
+Before deploying the private Worker, run `node scripts/prepare-centre001-directory.mjs <redlands-command-centre-checkout>`. It builds the searchable source list from the eleven public-reference files in the Redlands data directory. The generated list stays outside Git and the Pages build.
+
+### Desk handover and filming
+
+Open the signed-in 001 hostname or the membership /001 entry. Both open the dedicated Redlands-style dashboard. The Membership Centre keeps its own favicon. The P4A 001 icon identifies the command centre.
+
+For a walkthrough, choose a public source, prepare outreach, name the recipient, save the draft and request review. A human reviewer approves the exact copy or requests changes. Edits reset approval. After sending or publishing through the chosen channel, record the outcome and log incoming replies in the same history. A solo owner can explicitly review their own copy. When other contributors hold active 001 write access, approval requires a person other than the last editor and submitter. A helper can receive an assignment only with current 001 write access. Review and delegation require their corresponding 001 grants or the verified owner role. A named AI brief is recorded and can be copied by the person handing it over. External AI tools receive only what that person shares.
+
+The original Redlands stylesheet is prepared alongside the private source directory. Main Beach at Point Lookout is credited on the dashboard. The nine desk sprites were generated with built-in ImageGen as one transparent three-by-three atlas. The art brief called for coastal clay miniatures of a lighthouse, magnifier, megaphone, notebook, conversation bubbles, approval stamp, microphone, Australian map and helper robot, each recognisable at small sizes.
+
+### Inline starters in 001
+
+Each editable desk opens with a suggested first action. Source and media selections carry the source and contact route into the draft. Optional routing fields expand on demand. The review desk uses the current submitted copy, the conversation desk records the user's actual incoming message, and helper briefs stay attached to the selected item. Edits to a starter are held in the open tab until explicitly saved. An actual reply can start a new conversation directly, with its note and work item saved in one command.
+
+The Topics and places cards now open the relevant Outreach, Content and incoming Conversation desk with a public starting source and an editable subject. The person using the desk still chooses the real recipient, checks any factual claim, records the sender's actual message and requests human review. Outreach and Content default to the Redlands local pilot and offer a topic/place picker. A linked question seeds a follow-up from its own saved source trail. Distinct illustrated characters identify the five workspace desks, with a navigator character for the owner's decision queue. The dashboard separates reviews and due follow-ups from work held by teammates, unassigned items and drafts awaiting another reviewer. These views use the existing assignment, review and audit commands; no contact is sent by the app.
+
+### Questions, handovers and public research in 001
+
+A Questions entry keeps the owner's account, the result a teammate should bring back, the decision retained by the owner or group and a check-in date. A contributor with delegation authority creates or edits the question brief. Existing scoped claims and assignments govern who takes the next action. Incoming messages and outgoing drafts can link back to it. The recorder chooses the sender's recorded permission. The signed-in circle handles intake manually.
+
+The question can run a 30, 90 or 365 day keyword check of the dated entries available from ABC News Politics, Democracy Sausage and Hello Sport. An open question can opt into a daily report at 6:30 am Brisbane time. The collector reads fixed public feeds, matches keywords within 001 and reports coverage. Find more podcasts sends the explicit public keywords to Apple Podcasts when requested. A human can record an appearance, crossover, answer or correction with the original public source. An appearance needs the role as of that date and a source for it. Outreach uses its existing review and dispatch record.
+
+ImageGen created the six action sprites for capturing a question, handing over, receiving contact, searching, checking evidence and reading a report. Each sprite has a visible text label.
+
+### Media monitor and the next great conversation
+
+The monitor opens at the December 2026 research baseline, with dated interviews and original publisher or transcript links. The 30, 90 and 365 day views use an editable Brisbane date. Traditional outlets retain their category when they republish an interview as a podcast. Independent and digital-first publishers appear under New media. Crossovers include show collaborations, shared guests and cross-genre interviews.
+
+Federal portfolios starts from the 42 office holders on the official 2 December 2026 ministry list, including assistant ministers. Each row shows sourced appearances and outstanding leads within the selected window. The Speaker’s IPU role and Kevin Rudd’s US–China work have separate watch entries. Party filters cover the government, Coalition parties, Greens, One Nation, People First and independents where indexed.
+
+The 6:30 am Brisbane refresh reads the ministry roster, ministerial transcript archives and public media feeds. Apple Podcasts searches add show candidates, and eligible feeds rotate into later checks. Public feed matches go to the interview leads list for human review. Contributors can add checked appearances or crossovers through a linked question. Role evidence and the original recording establish who took part.
+
+This week in politics covers the seven days ending on the selected Brisbane date. The 2 December briefing links to the public record, interviews and questions worth following. The rolling view counts sourced appearances, crossovers and pending leads, and groups headlines from the ABC politics feed by topic.
+
+The XYZ media map leads with the channels, hosts and platforms relevant to creator-led Australian political discussion. Its platform evidence comes from the University of Canberra’s 2026 Digital News Report and its 2025 video-by-age breakdown. The [Reuters Institute's Australia audience study](https://reutersinstitute.politics.ox.ac.uk/news-creators-influencers/2025/australia) adds evidence for home-grown political creators, international personalities and election crossovers with sport, comedy and lifestyle shows. The named channels are a discovery list, not a claim about their audience size or a majority of younger viewers. The daily scan also samples The Daily Aus, Punters Politics, The Briefing, Betoota Talks, Green Left, UNEMPLOYABLE and the Canberra Playbook. Entries without an episode permalink stay review leads that link to the show page.
+
+Topics and places gives 001 eight issue lenses and four decision levels. Each card shows the count of sourced appearances in the chosen period, the new-media subset, recent original links, one checked public entry point and an editable question starter that names a check and retained decision. Place and topic filters open the underlying appearances. One appearance may match several issues. The counts measure this monitor's records rather than people reached or audience share. Local appearances are sparse in the December baseline, so the local starter uses Redland council agendas as a pilot source and asks the circle to name its own council or electorate. A generated twelve-character atlas gives the areas distinctive recognition cues while the text labels remain visible.
+
+The federal portfolio cards use generated illustrated avatars for the 42 people in the 2 December ministry roster, plus Milton Dick and Kevin Rudd. They are visual cues rather than official portraits. Twenty-four generated portfolio sprites provide role cues, with each person’s name and office printed beside them. The avatar and portfolio atlases are local WebP assets so the private interface does not depend on third-party portrait requests.
+
+Conversation trails connect original source links to a question, context and a specific follow-up. Continue in Questions carries these into the private handover workflow. Download source trail exports the public references and the question as JSON.

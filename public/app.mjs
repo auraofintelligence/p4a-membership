@@ -56,6 +56,7 @@ const {webmaster:webmasterEntry,role:rolePreview}=workspaceEntry(location.pathna
 const perspectives=['webmaster','chair','deputy','secretary','assistant-secretary','treasurer','committee','reviewer','member','applicant'];
 const roleName=role=>({webmaster:'Webmaster',chair:'Chair',deputy:'Deputy',secretary:'Secretary','assistant-secretary':'Assistant Secretary',treasurer:'Treasurer',committee:'Committee member',reviewer:'Reviewer',member:'Member',applicant:'Applicant'})[role]||role;
 if(webmasterEntry&&!location.hash)history.replaceState(history.state,'',location.pathname+location.search+'#webmaster');
+if(location.pathname === '/001' && !location.hash) history.replaceState(history.state,'','/001#centre001');
 const ownerTools=()=>state.ownerTools===true;
 const webmasterTools=()=>ownerTools()||scopedPermission('access.view','system','p4a');
 const privateShell=()=>isPilot()||Boolean(rolePreview)||state.mode==='showcase';
@@ -82,6 +83,7 @@ function restrictPreview() {
   });
 }
 function routeAllowed(key) {
+  if(key==='centre001')return Boolean(state.centre001) && !readOnly();
   if(key==='webmaster')return webmasterTools()&&(!rolePreview||rolePreview==='webmaster');
   if(key==='committee')return ownerTools()||scoped()&&Boolean(state.committeeDirectory?.committees?.length||state.committeeDirectory?.proposalGroups?.length);
   if(!scoped())return true;
@@ -381,7 +383,7 @@ function render() {
   $('.shell').classList.add('centre-shell');
   const availableWorkspaceRoutes = workspaceRoutes.filter(([key]) => routeAllowed(key) && (civicTools || (key !== 'readiness' && key !== 'training')));
   const pilotLabels = { profile: 'Your profile', transparency: 'Restricted transparency' };
-  const current = [...availableWorkspaceRoutes, ...accountabilityRoutes,['webmaster','Webmaster'],['tools','All tools']].find(r => r[0] === route) || ['home', 'Your workspace'];
+  const current = [...availableWorkspaceRoutes, ...accountabilityRoutes,['centre001','Command Centre 001'],['webmaster','Webmaster'],['tools','All tools']].find(r => r[0] === route) || ['home', 'Your workspace'];
   const auraPage = route === 'resources' && id === 'aura';
   const currentProfile = route === 'people' && state.actor ? memberProfile(id) : null;
   const currentLabel = currentProfile?.name || (auraPage ? auraResource.name : (pilot ? pilotLabels[current[0]] || current[1] : current[1]));
@@ -440,6 +442,10 @@ function render() {
   if (route === 'merch') views.merch = () => merchQuickView({ e, heading });
   if (route === 'hours' && id === 'calculator') views.hours = () => `${heading('Planning & calculators','Giving calculator','Explore donation schedules and potential bequests. These are planning assumptions.')}<a class="back-link" href="#hours">← Voluntary contributions</a>${donationSimulatorView(e)}`;
   if(!routeAllowed(route)){ $('#main').innerHTML=heading('Scoped access','View unavailable','Your current access grants do not include this view.'); return; }
+  if(route==='centre001'){
+    location.replace('/001'+location.hash);
+    return;
+  }
   if(route==='webmaster'){
     loadDeskStyles('webmaster');
     const mount=$('#main'),requested=location.hash;
@@ -463,6 +469,14 @@ function render() {
     return;
   }
   $('#main').innerHTML = route === 'project' ? projectDetail(id) : (views[route] || home)();
+  if((route==='home'||route==='campaigns') && routeAllowed('centre001')){
+    const link=document.createElement('a');
+    link.href='/001';
+    link.className='button secondary';
+    link.textContent='Open Command Centre 001 →';
+    const heading=$('#main h1');
+    if(heading)heading.closest('header, .page-heading, section')?.after(link);
+  }
   restrictPreview();
   if(route==='tools')completeCatalogue($('#main'),sequence);
   if(route==='home'&&state.actor&&context&&routeAllowed('committee')){
