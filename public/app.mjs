@@ -56,6 +56,7 @@ const {webmaster:webmasterEntry,role:rolePreview}=workspaceEntry(location.pathna
 const perspectives=['webmaster','chair','deputy','secretary','assistant-secretary','treasurer','committee','reviewer','member','applicant'];
 const roleName=role=>({webmaster:'Webmaster',chair:'Chair',deputy:'Deputy',secretary:'Secretary','assistant-secretary':'Assistant Secretary',treasurer:'Treasurer',committee:'Committee member',reviewer:'Reviewer',member:'Member',applicant:'Applicant'})[role]||role;
 if(webmasterEntry&&!location.hash)history.replaceState(history.state,'',location.pathname+location.search+'#webmaster');
+if(location.pathname === '/001' && !location.hash) history.replaceState(history.state,'','/001#centre001');
 const ownerTools=()=>state.ownerTools===true;
 const webmasterTools=()=>ownerTools()||scopedPermission('access.view','system','p4a');
 const privateShell=()=>isPilot()||Boolean(rolePreview)||state.mode==='showcase';
@@ -82,6 +83,7 @@ function restrictPreview() {
   });
 }
 function routeAllowed(key) {
+  if(key==='centre001')return Boolean(state.centre001) && !readOnly();
   if(key==='webmaster')return webmasterTools()&&(!rolePreview||rolePreview==='webmaster');
   if(key==='committee')return ownerTools()||scoped()&&Boolean(state.committeeDirectory?.committees?.length||state.committeeDirectory?.proposalGroups?.length);
   if(!scoped())return true;
@@ -381,7 +383,7 @@ function render() {
   $('.shell').classList.add('centre-shell');
   const availableWorkspaceRoutes = workspaceRoutes.filter(([key]) => routeAllowed(key) && (civicTools || (key !== 'readiness' && key !== 'training')));
   const pilotLabels = { profile: 'Your profile', transparency: 'Restricted transparency' };
-  const current = [...availableWorkspaceRoutes, ...accountabilityRoutes,['webmaster','Webmaster'],['tools','All tools']].find(r => r[0] === route) || ['home', 'Your workspace'];
+  const current = [...availableWorkspaceRoutes, ...accountabilityRoutes,['centre001','Command Centre 001'],['webmaster','Webmaster'],['tools','All tools']].find(r => r[0] === route) || ['home', 'Your workspace'];
   const auraPage = route === 'resources' && id === 'aura';
   const currentProfile = route === 'people' && state.actor ? memberProfile(id) : null;
   const currentLabel = currentProfile?.name || (auraPage ? auraResource.name : (pilot ? pilotLabels[current[0]] || current[1] : current[1]));
@@ -440,6 +442,16 @@ function render() {
   if (route === 'merch') views.merch = () => merchQuickView({ e, heading });
   if (route === 'hours' && id === 'calculator') views.hours = () => `${heading('Planning & calculators','Giving calculator','Explore donation schedules and potential bequests. These are planning assumptions.')}<a class="back-link" href="#hours">← Voluntary contributions</a>${donationSimulatorView(e)}`;
   if(!routeAllowed(route)){ $('#main').innerHTML=heading('Scoped access','View unavailable','Your current access grants do not include this view.'); return; }
+  if(route==='centre001'){
+    const mount=$('#main');
+    mount.innerHTML='<p role="status">Opening Command Centre 001…</p>';
+    import('./centre001.mjs').then(({centre001View,mountDirectory})=>{
+      if(sequence!==renderSequence) return;
+      mount.innerHTML=centre001View(state,id,{e,heading,actionButton,sourceLink,dateText});
+      return mountDirectory(mount,id,state.centre001.write,{e,actionButton});
+    }).catch(()=>{if(sequence===renderSequence) mount.textContent='The command centre could not load. Refresh to try again.';});
+    return;
+  }
   if(route==='webmaster'){
     loadDeskStyles('webmaster');
     const mount=$('#main'),requested=location.hash;
@@ -463,6 +475,14 @@ function render() {
     return;
   }
   $('#main').innerHTML = route === 'project' ? projectDetail(id) : (views[route] || home)();
+  if((route==='home'||route==='campaigns') && routeAllowed('centre001')){
+    const link=document.createElement('a');
+    link.href='#centre001';
+    link.className='button secondary';
+    link.textContent='Open Command Centre 001 →';
+    const heading=$('#main h1');
+    if(heading)heading.closest('header, .page-heading, section')?.after(link);
+  }
   restrictPreview();
   if(route==='tools')completeCatalogue($('#main'),sequence);
   if(route==='home'&&state.actor&&context&&routeAllowed('committee')){
@@ -619,6 +639,18 @@ async function setRole(role) {
 
 document.addEventListener('click',async event=>{if(event.target.closest('.skip-link')){event.preventDefault();$('#main').focus();return;}const menu=event.target.closest('#workspace-menu');if(menu){menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')==='false'));return;}const button=event.target.closest('[data-action]');if(!button)return;const {action,id,subid}=button.dataset;try{
   if(readOnly()&&!previewActions.has(action))throw new Error('This fictional role view is read-only.');
+  if(['001-edit','001-new','001-source'].includes(action)){
+    const {edit001}=await import('./centre001.mjs');
+    return edit001(state,action,id,location.hash.split('/')[1],{e,field,showDialog});
+  }
+  if(action==='001-claim'){
+    const item=state.centre001?.items.find(row=>row.id===id);
+    if(!item)throw new Error('Reopen the workboard to find this item.');
+    button.disabled=true;
+    await command('centre001.claim',{itemId:id,version:item.version,claim:!item.assigneeId});
+    notify('Responsibility updated.');
+    return;
+  }
   if (action === 'copy-campaign-prompt') {
     const prompt = $('#campaign-prompt');
     try {
@@ -710,6 +742,10 @@ document.addEventListener('click',async event=>{if(event.target.closest('.skip-l
 
 document.addEventListener('submit',async event=>{const form=event.target.closest('form[data-form]');if(!form)return;event.preventDefault();if(readOnly()){notify('This fictional role view is read-only.');return;}const kind=form.dataset.form, id=form.dataset.id;const fd=new FormData(form);const data=Object.fromEntries(fd);const submit=form.querySelector('[type=submit]');const error=form.querySelector('.form-error');if(error)error.textContent='';if(submit)submit.disabled=true;
   try{if(await handleGamifySubmit(form,state,gamifyHelpers()))return;let type,payload=data;
+    if(kind==='centre001'){
+      type='centre001.save';
+      payload=id?{...data,itemId:id,version:Number(data.version)}:data;
+    }
     if(kind==='handover'){download('verse-box-take-home-note.md',`# My Verse Box take-home note\n\nPrepared ${today()}. Chosen and reviewed by the participant.\n\n## My question\n${data.task}\n\n## What I chose to keep\n${data.result}\n\n## Source to revisit\n${data.source||'None recorded'}\n\n## My next step\n${data.next||'My choice'}\n`,'text/markdown');closeDialog();notify('Your note was downloaded. It was not saved to the CRM.');return;}
     if(kind==='group-committee'){
       await command('committee.propose',{name:data.name,kind:'local',groupId:id},{endpoint:'/api/committee'});

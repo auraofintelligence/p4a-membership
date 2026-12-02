@@ -6,8 +6,9 @@ const fail = (message = 'This action is outside your authorised scope.', status 
 const key = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9:._-]{0,159}$/.test(value);
 const instant = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 const active = (record, at) => record.status === 'active' && instant(record.startsAt) && instant(record.endsAt) && Date.parse(record.startsAt) <= at && at < Date.parse(record.endsAt);
-const groupBase = ['group.view','group.join','group.leave','project.view','project.create','project.join','project.priority','project.status','task.add','task.toggle','comment.add','contribution.log','financial.log'];
-const groupOffice = ['group.view','project.view','project.create','project.join','task.add','task.toggle','comment.add'];
+const centrePermissions = ['centre001.view', 'centre001.write'];
+const groupBase = [...centrePermissions,'group.view','group.join','group.leave','project.view','project.create','project.join','project.priority','project.status','task.add','task.toggle','comment.add','contribution.log','financial.log'];
+const groupOffice = [...centrePermissions,'group.view','project.view','project.create','project.join','task.add','task.toggle','comment.add'];
 const constitutionBase = ['constitution.view','constitution.propose','constitution.comment','constitution.withdraw'];
 // Committee scopes are explicit, never inherited from group membership.
 const committeeRead = ['committee.view','committee.task.own','committee.notice.read','committee.motion.write','committee.library.view','committee.edition.contribute'];
@@ -137,7 +138,17 @@ const groupScope = (state, projectId) => state.projects.find(row => row.id === p
 // Enforce before idempotency replay and before the existing domain handler.
 // The one-command effective organiser is internal, never a session or actor
 // projection, and cannot authorise an unrelated operation.
+export function centre001Access(state, actor, now = new Date()) {
+  if (isPilotOwner(state, actor)) return { write: true };
+  if (!actor || actor.access !== 'scoped' || !can(state, actor, 'centre001.view', 'group', 'localcms001', now)) return null;
+  return { write: can(state, actor, 'centre001.write', 'group', 'localcms001', now) };
+}
+
 export function authorisedDomainActor(state, actor, command, now = new Date()) {
+  if (command?.type === 'centre001.save' || command?.type === 'centre001.claim') {
+    if (!centre001Access(state, actor, now)?.write) fail();
+    return actor;
+  }
   if (actor?.access !== 'scoped') return actor;
   const registry = accessRegistry(state);
   if (!registry?.accounts.some(row => row.id === actor.accountId && row.personId === actor.id && row.status === 'active')) fail();

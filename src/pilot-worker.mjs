@@ -3,6 +3,7 @@ import { verifiedPilotClaims, legacyPilotIdentity, resolvePilotActor } from './p
 import { pilotStore } from './pilot-store.mjs';
 import { reviewApplications } from './application-review.mjs';
 import { AppError } from './errors.mjs';
+import { centre001Access } from './scoped-access.mjs';
 
 const pilotHeaders = {
   'Cache-Control': 'no-store',
@@ -11,6 +12,10 @@ const pilotHeaders = {
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).hostname === 'localcms001.p4a.xyz') {
+      if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Use the membership workspace to save work.' }, 405, pilotHeaders);
+      return Response.redirect('https://members.p4a.xyz/001', 302);
+    }
     if (env.PILOT_MODE !== 'private') {
       return json({ error: 'The private pilot is not configured.' }, 503, pilotHeaders);
     }
@@ -60,7 +65,9 @@ export default {
 
     let actor;
     try {
-      actor = resolvePilotActor(await store.read(),claims,env);
+      const snapshot = await store.read();
+      actor = resolvePilotActor(snapshot,claims,env);
+      if (actor && path === '/centre001-directory.json' && !centre001Access(snapshot,actor)) return json({error:'This directory requires access to 001.'},403,pilotHeaders);
     } catch {
       return json({ error: 'The pilot database is unavailable.' }, 503, pilotHeaders);
     }
@@ -73,7 +80,8 @@ export default {
 
     if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405, pilotHeaders);
     if (!env.ASSETS) return json({ error: 'The pilot interface is unavailable.' }, 503, pilotHeaders);
-    const response = await env.ASSETS.fetch(request);
+    const assetRequest = path === '/001' ? new Request(new URL('/',request.url),request) : request;
+    const response = await env.ASSETS.fetch(assetRequest);
     const secured = new Response(response.body, response);
     for (const [key, value] of Object.entries({ ...securityHeaders, ...pilotHeaders })) secured.headers.set(key, value);
     return secured;

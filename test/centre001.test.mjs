@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { api } from '../src/http.mjs';
+import { createShowcaseState, fixtureActor } from '../src/webmaster-preview.mjs';
+import { markVerifiedPilotOwner } from '../src/scoped-access.mjs';
+import worker from '../src/pilot-worker.mjs';
+
+test('001 links to the protected membership entry and only accepts navigation on its alias', async () => {
+  const url='https://localcms001.p4a.xyz/';
+  const navigation = await worker.fetch(new Request(url), {});
+  assert.equal(navigation.status, 302);
+  assert.equal(navigation.headers.get('location'),'https://members.p4a.xyz/001');
+  assert.equal((await worker.fetch(new Request(url,{method:'POST'}),{})).status,405);
+  assert.equal((await worker.fetch(new Request('https://members.p4a.xyz/001'),{PILOT_MODE:'private'})).status,401);
+});
+
+test('001 authorises reads, edits, replay and handover against the current grant', async () => {
+  let state=createShowcaseState();
+  state.people.push({id:'pilot-organiser',role:'organiser',name:'Test owner'});
+  const owner=markVerifiedPilotOwner(state,{id:'pilot-organiser',role:'organiser',name:'Test owner'});
+  const member=fixtureActor(state,'member');
+  const other=fixtureActor(state,'chair');
+  const store={read:async()=>state,compareAndSwap:async(revision,next)=>{
+    if(state.revision!==revision)return false;
+    state=next;return true;
+  }};
+  const origin='https://members.p4a.xyz';
+  const request=(actor,path,body)=>api(new Request(origin+path,body?{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)}:{}),
+    {mode:'pilot',store,getActor:async()=>actor});
+  const cmd=(type,data)=>({id:crypto.randomUUID(),revision:state.revision,type,data});
+  const send=(actor,command)=>request(actor,'/api/commands',command);
+  const projection=async(actor,path='/api/bootstrap')=>(await request(actor,path)).json();
+  const content={reach:'national',kind:'draft',title:'Fictional inquiry draft',body:'First draft',due:'2026-12-12',status:'open',source:'https://example.org/'};
+  const create=cmd('centre001.save',content);
+  assert.equal((await send(owner,create)).status,200);
+  assert.equal((await send(owner,create)).status,200);
+  assert.equal(state.groups.filter(g=>g.id==='localcms001').length,1);
+  assert.equal(state.centre001Items.length,1);
+  assert.equal((await projection(owner)).centre001.items[0].title,content.title);
+  for(const endpoint of ['/api/bootstrap','/api/public','/api/export']){
+    assert.equal(JSON.stringify(await projection(other,endpoint)).includes(content.title),false);
+  }
+  const grant={...state.accessControl.grants.find(g=>g.accountId===member.accountId && g.scope.kind==='group'),id:'centre-reader',scope:{kind:'group',id:'localcms001'},permissions:['centre001.view'],startsAt:'2020-01-01T00:00:00.000Z',endsAt:'2099-01-01T00:00:00.000Z'};
+  state.accessControl.grants.push(grant);
+  assert.equal((await projection(member)).centre001.write,false);
+  assert.equal((await send(member,cmd('centre001.save',content))).status,403);
+  grant.permissions.push('centre001.write');
+  const item=state.centre001Items[0];
+  const claim=cmd('centre001.claim',{itemId:item.id,version:1,claim:true});
+  assert.equal((await send(member,claim)).status,200);
+  assert.equal((await send(owner,cmd('centre001.claim',{itemId:item.id,version:2,claim:true}))).status,409);
+  assert.equal((await send(member,cmd('centre001.save',{...content,itemId:item.id,version:1}))).status,409);
+  assert.equal((await send(member,cmd('centre001.claim',{itemId:item.id,version:2,claim:false}))).status,200);
+  assert.equal((await send(owner,cmd('centre001.claim',{itemId:item.id,version:3,claim:true}))).status,200);
+  assert.equal((await send(owner,cmd('centre001.save',{...content,body:'Reviewed',status:'done',itemId:item.id,version:4}))).status,200);
+  assert.equal((await projection(member,'/api/export')).centre001.items[0].body,'Reviewed');
+  state.accessControl.grants.find(g=>g.id===grant.id).status='revoked';
+  assert.equal((await send(member,claim)).status,403);
+  assert.equal((await projection(member)).centre001,undefined);
+});

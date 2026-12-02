@@ -29,6 +29,7 @@ const catalogue = [
     ['profile','Your profile','Your details, preferences and membership information.','profile','member'],
   ]},
   {id:'planning',title:'Planning & calculators',copy:'Explore scenarios. These tools do not move money.',items:[
+    ['centre001','Command Centre 001','Local and national research, drafts and follow-ups.','campaigns','member'],
     ['campaigns','Campaign workspace','Organise ideas, places and practical campaign planning.','campaigns','member'],
     ['readiness','Electoral readiness','Explore dates, requirements and planning context.','readiness','member'],
     ['finance','Membership income calculator','Model member numbers and membership income across electorates.','membership-calculator','member'],
@@ -48,6 +49,7 @@ export function centreToolGroups({canOpen, civicTools, previewRole, perspectiveU
   const inspection = previewRole === 'webmaster';
   return catalogue.map(group => ({...group,items:group.items.flatMap(([route,title,description,icon,role,tab]) => {
     const key=route.split('/')[0];
+    if(key==='centre001' && (inspection || !canOpen(key))) return [];
     if ((!inspection && (!canOpen(key) || (tab && !committeeAllows(tab)))) || (['training','readiness'].includes(key) && !civicTools)) return [];
     const target=key==='committee'?committeePath(inspection?'committee-1':committeeId,tab):route;
     const href=inspection?perspectiveUrl(role).split('#')[0]+'#'+target:'#'+target;

@@ -87,6 +87,7 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
   // Check the trusted server mode before receipts, so a demo replay cannot
   // masquerade as a successful onboarding action in the live application.
   if (typeof command.type === 'string' && command.type.startsWith('onboarding.')) requireOnboardingDemo(mode);
+  if (typeof command.type === 'string' && command.type.startsWith('centre001.') && mode !== 'pilot') fail('Open the private command centre to save work.', 403);
   if (typeof command.id !== 'string' || !/^[a-zA-Z0-9-]{8,80}$/.test(command.id)) fail('A unique command ID is required.');
   const previously = state.processed.find(item => item.id === command.id);
   const fingerprint = JSON.stringify({ type: command.type, data: command.data });
@@ -101,6 +102,44 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
   const profile = find(next.people, actor.id, 'Profile');
   let summary = '';
   switch (command.type) {
+    case 'centre001.save': {
+      const content = {
+        title: text(data.title, 'Title', 140, true),
+        reach: choose(data.reach, ['local', 'national'], 'reach'),
+        place: text(data.place ?? '', 'Place or electorate', 140),
+        kind: choose(data.kind, ['research', 'draft', 'follow-up'], 'desk'),
+        body: text(data.body ?? '', 'Working notes', 4000),
+        source: safeURL(data.source),
+        due: data.due ? day(data.due) : '',
+        status: choose(data.status, ['open', 'done'], 'status'),
+      };
+      const items = next.centre001Items ??= [];
+      if (data.itemId) {
+        const item = find(items, data.itemId, 'Work item');
+        if (item.version !== data.version) fail('This item has changed. Reopen the current version before editing.', 409);
+        Object.assign(item, content, { version: item.version + 1, updatedAt: at, updatedBy: actor.name });
+      } else {
+        if (!next.groups.some(g => g.id === 'localcms001')) {
+          requireOrganiser(actor);
+          next.groups.push({ id: 'localcms001', name: 'P4A Command Centre 001', place: 'Australia', level: 'Working circle', description: 'Local and national civic work.', memberIds: [actor.id], public: false });
+        }
+        items.push({ ...content, id: uuid(), version: 1, createdAt: at, updatedAt: at, updatedBy: actor.name, assigneeId: '', assigneeName: '' });
+      }
+      summary = 'Saved a command centre work item.'; break;
+    }
+    case 'centre001.claim': {
+      const item = find(next.centre001Items ?? [], data.itemId, 'Work item');
+      if (item.version !== data.version) fail('This item has changed. Refresh before taking it on.', 409);
+      if (item.assigneeId && item.assigneeId !== actor.id) fail('This item is already assigned to someone else.', 409);
+      if (item.status !== 'open') fail('Reopen this item before changing its assignment.');
+      const claim = bool(data.claim, 'Assignment');
+      item.assigneeId = claim ? actor.id : '';
+      item.assigneeName = claim ? actor.name : '';
+      item.updatedAt = at;
+      item.updatedBy = actor.name;
+      item.version++;
+      summary = 'Updated a command centre assignment.'; break;
+    }
     case 'profile.update':
       for (const field of ['name', 'place', 'skills', 'interests']) if (field in data) profile[field] = text(data[field], field, field === 'name' ? 100 : 600, field === 'name');
       for (const field of ['directoryConsent', 'contactConsent']) if (field in data) profile[field] = bool(data[field], field);

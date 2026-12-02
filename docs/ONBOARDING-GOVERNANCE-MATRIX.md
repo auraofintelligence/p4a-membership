@@ -415,3 +415,9 @@ Static assets avoid Worker request charges only when they do not invoke Worker c
 - [ ] Film profiles, groups/projects, civic learning and game logs using fictional records; identify read-only examples and demonstrate returning to the working workspace.
 - [ ] Hold joining, identity checks, admission, recovery, payment and public-disclosure tutorials until their real workflows pass the checks above.
 - [ ] Record the source/deployment version used in each video and its help destination; do not present recording tools or other pending services as available.
+
+## Command Centre 001
+
+The private centre at `/001` brings the Redlands research, drafting and follow-up desks into the membership workspace. Local and national items share a workboard with place, source, due date, status and voluntary handover. The verified pilot owner can start alone. A first save creates the private 001 working group. A distinct scoped account needs an explicit `centre001.view` grant in that group to see items, plus `centre001.write` to edit or take one on. Production collaborator access still depends on provisioning a distinct account and enabling scoped access. The public preview contains no working records. Public source links from the Redlands reference directories are based on work by Luke Nathan Hayes / Strange But True / Aura of Intelligence under the Strange But True Public Source Licence.
+
+Before deploying the private Worker, run `node scripts/prepare-centre001-directory.mjs <redlands-command-centre-checkout>`. It builds the searchable source list from the eleven public-reference files in the Redlands data directory. The generated list stays outside Git and the Pages build.
