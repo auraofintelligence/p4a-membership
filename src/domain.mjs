@@ -109,6 +109,9 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
         place: text(data.place ?? '', 'Place or electorate', 140),
         kind: choose(data.kind, ['research', 'draft', 'follow-up'], 'desk'),
         body: text(data.body ?? '', 'Working notes', 4000),
+        contactUrl: safeURL(data.contactUrl),
+        contact: text(data.contact ?? '', 'Recipient or channel', 180),
+        helper: text(data.helper ?? '', 'AI helper', 100),
         source: safeURL(data.source),
         due: data.due ? day(data.due) : '',
         status: choose(data.status, ['open', 'done'], 'status'),
@@ -117,13 +120,15 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
       if (data.itemId) {
         const item = find(items, data.itemId, 'Work item');
         if (item.version !== data.version) fail('This item has changed. Reopen the current version before editing.', 409);
-        Object.assign(item, content, { version: item.version + 1, updatedAt: at, updatedBy: actor.name });
+        if(item.assigneeId && item.assigneeId!==actor.id && !actor.deskDelegate) fail('The assigned helper or delegate can edit this item.',403);
+        Object.assign(item, content, { phase:'draft', authorId:actor.id, version: item.version + 1, updatedAt: at, updatedBy: actor.name });
+        (item.history ??= []).push({at,by:actor.name,event:'Draft edited',note:content.helper});
       } else {
         if (!next.groups.some(g => g.id === 'localcms001')) {
           requireOrganiser(actor);
           next.groups.push({ id: 'localcms001', name: 'P4A Command Centre 001', place: 'Australia', level: 'Working circle', description: 'Local and national civic work.', memberIds: [actor.id], public: false });
         }
-        items.push({ ...content, id: uuid(), version: 1, createdAt: at, updatedAt: at, updatedBy: actor.name, assigneeId: '', assigneeName: '' });
+        items.push({ ...content, id: 'work-'+command.id, version: 1, phase:'draft', authorId:actor.id, history:[{at,by:actor.name,event:'Draft created',note:content.helper}], createdAt: at, updatedAt: at, updatedBy: actor.name, assigneeId: '', assigneeName: '' });
       }
       summary = 'Saved a command centre work item.'; break;
     }
@@ -137,8 +142,43 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
       item.assigneeName = claim ? actor.name : '';
       item.updatedAt = at;
       item.updatedBy = actor.name;
+      (item.history ??= []).push({at,by:actor.name,event:claim?'Responsibility taken':'Responsibility released'});
       item.version++;
       summary = 'Updated a command centre assignment.'; break;
+    }
+    case 'centre001.step': {
+      const item=find(next.centre001Items ?? [],data.itemId,'Work item');
+      if(item.version!==data.version) fail('This item has changed. Reopen it before continuing.',409);
+      const action=choose(data.action,['submit','return','approve','record','reply','assign','brief'],'workflow action');
+      const phase=item.phase || 'draft';
+      const note=text(data.note ?? '', 'Note', 1500, ['return','record','reply','brief'].includes(action));
+      const event={at,by:actor.name,byId:actor.id,note};
+      if(['submit','record','brief'].includes(action) && item.assigneeId && item.assigneeId!==actor.id && !actor.deskDelegate) fail('This action belongs to the assigned helper.',403);
+      if(action==='submit'){
+        if(phase!=='draft' || !item.body.trim()) fail('Save the draft text before requesting review.');
+        if(item.kind!=='research' && !item.contact) fail('Add a recipient or publishing channel before review.');
+        item.phase='review'; item.submittedBy=actor.id; item.status='open'; event.event='Review requested';
+      } else if(action==='approve' || action==='return'){
+        if(phase!=='review') fail('Only a submitted draft can be reviewed.');
+        if(action==='approve' && !actor.deskOwner && [item.authorId,item.submittedBy].includes(actor.id)) fail('Another authorised person must review your draft.',403);
+        item.phase=action==='approve'?'approved':'draft';
+        event.event=action==='return'?'Changes requested':actor.deskOwner && [item.authorId,item.submittedBy].includes(actor.id)?'Solo owner approval':'Human approval';
+        if(action==='approve')event.approvedDraft={title:item.title,body:item.body,contact:item.contact||'',contactUrl:item.contactUrl||'',source:item.source,helper:item.helper||''};
+      } else if(action==='record'){
+        if(phase!=='approved') fail('Human approval is required before logging an external action.',403);
+        item.phase='recorded'; event.event=item.kind==='draft'?'Publication recorded':'Outbound contact recorded';
+      } else if(action==='brief'){
+        event.event='AI brief prepared for '+text(data.helper,'Helper name',100,true);
+      } else if(action==='reply'){
+        event.event='Incoming conversation note';
+      } else {
+        if(!actor.deskTarget) fail('Choose an authorised helper.',403);
+        item.assigneeId=actor.deskTarget.id; item.assigneeName=actor.deskTarget.name;
+        event.event='Assigned to '+item.assigneeName;
+      }
+      (item.history ??= []).push(event);
+      item.updatedAt=at; item.updatedBy=actor.name; item.version++;
+      summary='Updated a command centre workflow.'; break;
     }
     case 'profile.update':
       for (const field of ['name', 'place', 'skills', 'interests']) if (field in data) profile[field] = text(data[field], field, field === 'name' ? 100 : 600, field === 'name');

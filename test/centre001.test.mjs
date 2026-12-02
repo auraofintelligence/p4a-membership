@@ -5,13 +5,12 @@ import { createShowcaseState, fixtureActor } from '../src/webmaster-preview.mjs'
 import { markVerifiedPilotOwner } from '../src/scoped-access.mjs';
 import worker from '../src/pilot-worker.mjs';
 
-test('001 links to the protected membership entry and only accepts navigation on its alias', async () => {
-  const url='https://localcms001.p4a.xyz/';
-  const navigation = await worker.fetch(new Request(url), {});
-  assert.equal(navigation.status, 302);
-  assert.equal(navigation.headers.get('location'),'https://members.p4a.xyz/001');
-  assert.equal((await worker.fetch(new Request(url,{method:'POST'}),{})).status,405);
-  assert.equal((await worker.fetch(new Request('https://members.p4a.xyz/001'),{PILOT_MODE:'private'})).status,401);
+test('the 001 hostname and existing membership entry both enforce the private login', async () => {
+  for(const url of ['https://localcms001.p4a.xyz/','https://members.p4a.xyz/001']){
+    const response=await worker.fetch(new Request(url),{PILOT_MODE:'private'});
+    assert.equal(response.status,401);
+    assert.equal(response.headers.get('location'),null);
+  }
 });
 
 test('001 authorises reads, edits, replay and handover against the current grant', async () => {
@@ -30,7 +29,7 @@ test('001 authorises reads, edits, replay and handover against the current grant
   const cmd=(type,data)=>({id:crypto.randomUUID(),revision:state.revision,type,data});
   const send=(actor,command)=>request(actor,'/api/commands',command);
   const projection=async(actor,path='/api/bootstrap')=>(await request(actor,path)).json();
-  const content={reach:'national',kind:'draft',title:'Fictional inquiry draft',body:'First draft',due:'2026-12-12',status:'open',source:'https://example.org/'};
+  const content={reach:'national',kind:'draft',title:'Fictional inquiry draft',body:'First draft',contact:'Test outlet',due:'2026-12-12',status:'open',source:'https://example.org/'};
   const create=cmd('centre001.save',content);
   assert.equal((await send(owner,create)).status,200);
   assert.equal((await send(owner,create)).status,200);
@@ -54,6 +53,22 @@ test('001 authorises reads, edits, replay and handover against the current grant
   assert.equal((await send(owner,cmd('centre001.claim',{itemId:item.id,version:3,claim:true}))).status,200);
   assert.equal((await send(owner,cmd('centre001.save',{...content,body:'Reviewed',status:'done',itemId:item.id,version:4}))).status,200);
   assert.equal((await projection(member,'/api/export')).centre001.items[0].body,'Reviewed');
+  const step=(actor,action,extra={})=>send(actor,cmd('centre001.step',{itemId:item.id,version:state.centre001Items[0].version,action,...extra}));
+  assert.equal((await step(member,'record',{note:'Sent'})).status,403);
+  assert.equal((await step(owner,'assign',{targetId:other.id})).status,403);
+  assert.equal((await step(owner,'assign',{targetId:member.id})).status,200);
+  assert.equal((await send(member,cmd('centre001.save',{...content,itemId:item.id,version:state.centre001Items[0].version,helper:'Example AI'}))).status,200);
+  assert.equal((await step(member,'submit')).status,200);
+  assert.equal((await step(member,'approve')).status,403);
+  assert.equal((await step(owner,'approve')).status,200);
+  assert.equal((await send(member,cmd('centre001.save',{...content,itemId:item.id,version:state.centre001Items[0].version,body:'Revised copy'}))).status,200);
+  assert.equal((await step(member,'record',{note:'Unreviewed edit'})).status,403);
+  assert.equal((await step(member,'submit')).status,200);
+  assert.equal((await step(owner,'approve')).status,200);
+  assert.equal((await step(member,'record',{note:'Recorded a publication'})).status,200);
+  assert.equal((await step(member,'record',{note:'Duplicate publication'})).status,403);
+  assert.equal((await step(member,'reply',{note:'Reader requested a follow-up'})).status,200);
+  assert.equal(state.centre001Items[0].history.filter(h=>h.approvedDraft).at(-1).approvedDraft.body,'Revised copy');
   state.accessControl.grants.find(g=>g.id===grant.id).status='revoked';
   assert.equal((await send(member,claim)).status,403);
   assert.equal((await projection(member)).centre001,undefined);

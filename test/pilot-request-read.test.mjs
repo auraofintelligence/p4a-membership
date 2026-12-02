@@ -75,6 +75,17 @@ test('pilot API uses one fresh authorised snapshot without weakening other reque
     return { db, env, call };
   }
 
+  await t.test('verified owner opens the 001 dashboard and dedicated favicon on both supported entries',async()=>{
+    const {env}=setup(undefined,{ASSETS:{fetch:async request=>new Response(new URL(request.url).pathname)}});
+    for(const [url,asset] of [
+      ['https://localcms001.p4a.xyz/','/room001/'],['https://members.p4a.xyz/001','/room001/'],
+      ['https://localcms001.p4a.xyz/favicon.ico','/room001/mark.svg'],['https://members.p4a.xyz/','/']
+    ]){
+      const response=await worker.fetch(new Request(url,{headers:{'Cf-Access-Jwt-Assertion':ownerToken}}),env);
+      assert.equal(response.status,200);assert.equal(await response.text(),asset);privateHeaders(response);
+    }
+  });
+
   await t.test('counted API reads fall from two to one, while assets and intake keep their one-read preflight', async () => {
     const { db, call } = setup();
     for (const path of ['/api/bootstrap', '/api/public', '/api/gamify', '/api/export', '/api/access', '/api/access/preview?role=member&view=workspace']) {

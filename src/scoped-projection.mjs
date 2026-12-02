@@ -1,14 +1,14 @@
 import { projectState, publicProjection } from './domain.mjs';
 import { projectConstitution } from './constitution-seed.mjs';
 import { financialProjection } from './gamify.mjs';
-import { scopedCollections, effectiveAccess, isPilotOwner, centre001Access } from './scoped-access.mjs';
+import { scopedCollections, effectiveAccess, isPilotOwner, centre001Access, centre001Helpers } from './scoped-access.mjs';
 import { committeeDirectory, filterCommitteeTasks } from './committee-governance.mjs';
 
 // Use existing UI contract, but never feed a scoped actor the legacy broad
 // organiser projection. All alternate private projections share this path.
 export function authorisedProjection(state, actor, mode, workspace, now = new Date()) {
   const access = mode === 'pilot' && centre001Access(state, actor, now);
-  const desk = access ? { centre001: { ...access, items: structuredClone(state.centre001Items ?? []) } } : {};
+  const desk = access ? { centre001: { ...access, helpers:access.delegate?centre001Helpers(state,now):[], items: structuredClone(state.centre001Items ?? []) } } : {};
   if (actor?.access !== 'scoped') {
     const result=projectState(state,actor,mode,workspace);
     if(actor)result.projects=filterCommitteeTasks(state,actor,result.projects,now);

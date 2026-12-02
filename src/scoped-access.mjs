@@ -17,12 +17,12 @@ const committeeSecretary = [...committeeVote,'committee.meeting.manage','committ
 const grantRules = Object.freeze({
   member: { group: groupBase, constitution: constitutionBase, committee: ['committee.minutes.released','committee.library.released','committee.edition.released'] },
   committee: { group: groupOffice, constitution: constitutionBase, committee: committeeVote },
-  chair: { group: [...groupOffice,'project.priority','project.status','scope.delegate','committee.propose'], constitution: [...constitutionBase,'scope.delegate','constitution.structure'], committee: [...committeeVote,'committee.meeting.manage','committee.attendance','committee.minutes.review','scope.delegate','committee.office.review','committee.finance.view','committee.finance.review','committee.library.review','committee.edition.review','committee.partnership.review'] },
+  chair: { group: [...groupOffice,'centre001.review','centre001.delegate','project.priority','project.status','scope.delegate','committee.propose'], constitution: [...constitutionBase,'scope.delegate','constitution.structure'], committee: [...committeeVote,'committee.meeting.manage','committee.attendance','committee.minutes.review','scope.delegate','committee.office.review','committee.finance.view','committee.finance.review','committee.library.review','committee.edition.review','committee.partnership.review'] },
   deputy: { group: groupOffice, constitution: constitutionBase, committee: committeeVote },
   secretary: { group: [...groupOffice,'scope.delegate','committee.propose'], constitution: [...constitutionBase,'constitution.review','scope.delegate','constitution.structure'], committee: [...committeeSecretary,'scope.delegate'] },
   'assistant-secretary': { group: groupOffice, constitution: constitutionBase, committee: committeeSecretary },
   treasurer: { group: ['group.view','project.view','financial.view','financial.log','financial.review','financial.refund','financial.revoke','contribution.view','contribution.review','contribution.revoke'], committee: [...committeeVote,'committee.finance.view','committee.finance.write'] },
-  reviewer: { group: ['group.view','project.view','contribution.view','contribution.review','contribution.revoke'], constitution: [...constitutionBase,'constitution.review'], committee: [...committeeRead,'committee.minutes.review','committee.office.review','committee.finance.view','committee.finance.review','committee.library.review','committee.edition.review','committee.partnership.review'] },
+  reviewer: { group: ['centre001.view','centre001.review','group.view','project.view','contribution.view','contribution.review','contribution.revoke'], constitution: [...constitutionBase,'constitution.review'], committee: [...committeeRead,'committee.minutes.review','committee.office.review','committee.finance.view','committee.finance.review','committee.library.review','committee.edition.review','committee.partnership.review'] },
   applicant: { person: ['application.own'] },
   webmaster: { system: ['access.view','access.reserve','access.revoke'] },
 });
@@ -139,15 +139,28 @@ const groupScope = (state, projectId) => state.projects.find(row => row.id === p
 // The one-command effective organiser is internal, never a session or actor
 // projection, and cannot authorise an unrelated operation.
 export function centre001Access(state, actor, now = new Date()) {
-  if (isPilotOwner(state, actor)) return { write: true };
+  if (isPilotOwner(state, actor)) return { write: true, review: true, delegate: true, owner: true };
   if (!actor || actor.access !== 'scoped' || !can(state, actor, 'centre001.view', 'group', 'localcms001', now)) return null;
-  return { write: can(state, actor, 'centre001.write', 'group', 'localcms001', now) };
+  const permits=action=>can(state,actor,'centre001.'+action,'group','localcms001',now);
+  return { write: permits('write'), review: permits('review'), delegate: permits('delegate'), owner: false };
+}
+
+export function centre001Helpers(state, now) {
+  return (accessRegistry(state)?.accounts || []).flatMap(account=>{
+    const actor={id:account.personId,accountId:account.id,access:'scoped'};
+    return centre001Access(state,actor,now)?.write ? [{id:actor.id,name:state.people.find(p=>p.id===actor.id).name}] : [];
+  });
 }
 
 export function authorisedDomainActor(state, actor, command, now = new Date()) {
-  if (command?.type === 'centre001.save' || command?.type === 'centre001.claim') {
-    if (!centre001Access(state, actor, now)?.write) fail();
-    return actor;
+  if (typeof command?.type === 'string' && command.type.startsWith('centre001.')) {
+    const permission=centre001Access(state,actor,now);
+    const action=command.type==='centre001.step' ? command.data?.action : '';
+    const capability=['approve','return'].includes(action)?'review':action==='assign'?'delegate':'write';
+    if (!permission?.[capability]) fail();
+    const target=action==='assign' ? centre001Helpers(state,now).find(p=>p.id===command.data.targetId) : null;
+    if(action==='assign' && !target) fail('Choose a current 001 contributor.');
+    return {...actor,deskOwner:permission.owner && !centre001Helpers(state,now).length,deskDelegate:permission.delegate,deskTarget:target};
   }
   if (actor?.access !== 'scoped') return actor;
   const registry = accessRegistry(state);

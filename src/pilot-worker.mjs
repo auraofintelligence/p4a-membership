@@ -12,10 +12,9 @@ const pilotHeaders = {
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).hostname === 'localcms001.p4a.xyz') {
-      if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Use the membership workspace to save work.' }, 405, pilotHeaders);
-      return Response.redirect('https://members.p4a.xyz/001', 302);
-    }
+    const url = new URL(request.url);
+    const dedicated = url.hostname === 'localcms001.p4a.xyz';
+    const deskEntry = ['/001','/001/'].includes(url.pathname) || (dedicated && url.pathname === '/');
     if (env.PILOT_MODE !== 'private') {
       return json({ error: 'The private pilot is not configured.' }, 503, pilotHeaders);
     }
@@ -67,7 +66,7 @@ export default {
     try {
       const snapshot = await store.read();
       actor = resolvePilotActor(snapshot,claims,env);
-      if (actor && path === '/centre001-directory.json' && !centre001Access(snapshot,actor)) return json({error:'This directory requires access to 001.'},403,pilotHeaders);
+      if (actor && (deskEntry || path.startsWith('/room001/') || path === '/centre001-directory.json') && !centre001Access(snapshot,actor)) return json({error:'This directory requires access to 001.'},403,pilotHeaders);
     } catch {
       return json({ error: 'The pilot database is unavailable.' }, 503, pilotHeaders);
     }
@@ -80,7 +79,8 @@ export default {
 
     if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405, pilotHeaders);
     if (!env.ASSETS) return json({ error: 'The pilot interface is unavailable.' }, 503, pilotHeaders);
-    const assetRequest = path === '/001' ? new Request(new URL('/',request.url),request) : request;
+    const assetPath = deskEntry ? '/room001/' : dedicated && path === '/favicon.ico' ? '/room001/mark.svg' : path;
+    const assetRequest = assetPath !== path ? new Request(new URL(assetPath,request.url),request) : request;
     const response = await env.ASSETS.fetch(assetRequest);
     const secured = new Response(response.body, response);
     for (const [key, value] of Object.entries({ ...securityHeaders, ...pilotHeaders })) secured.headers.set(key, value);

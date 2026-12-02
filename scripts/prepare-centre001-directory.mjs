@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const sourceRoot = process.argv[2];
@@ -17,9 +17,15 @@ for (const [file, category] of Object.entries(directories)) {
     const url = new URL(record.website);
     if (url.protocol !== 'https:' || url.username || url.password) continue;
     const reach = file === 'national-podcasts' || /\bnational\b|^Australia\b/i.test(record.area || '') || record.tags?.includes('national') ? 'national' : 'local';
-    rows.push(['directory-'+file+'-'+record.id, reach, record.name, category, url.href, record.area || '']);
+    let contactUrl = '';
+    if (record.contactUrl) {
+      try { const contact=new URL(record.contactUrl); if(contact.protocol==='https:' && !contact.username && !contact.password) contactUrl=contact.href; } catch {}
+    }
+    rows.push(['directory-'+file+'-'+record.id, reach, record.name, category, url.href, record.area || '',contactUrl]);
   }
 }
 if (new Set(rows.map(r=>r[0])).size !== rows.length) throw new Error('Duplicate directory keys.');
 await writeFile(new URL('../public/centre001-directory.json', import.meta.url), JSON.stringify(rows));
 console.log('Prepared '+rows.length+' public source listings for the private Worker.');
+
+await copyFile(path.join(sourceRoot,'control-room','public','control.css'),new URL('../public/room001/redlands.css',import.meta.url));
