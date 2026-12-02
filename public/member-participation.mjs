@@ -15,7 +15,7 @@ export function memberParticipation(state, h) {
   const progress = h.trainingProgress;
   const metrics = [
     ['Modules completed', progress ? `${progress.completed} of ${progress.total}` : number.format(learning.length), h.civicTools ? '#training' : '#onboarding', 'training'],
-    ['Game sessions logged', number.format(plays.length), '#gamify/games', 'gamify'],
+    ['Game sessions logged', number.format(plays.length), '#gamify/games', 'team-games'],
     ['Working groups joined', number.format(groups), '#groups', 'groups'],
     ['Projects joined', number.format(projects), '#projects', 'projects'],
     ['Verified C-Hours', number.format(hours), '#hours', 'hours'],
@@ -39,8 +39,8 @@ function gameHistory(state, h) {
   if (!state.actor) return '';
   const plays = state.myGamePlays || [];
   return `<section class="panel participation-history" aria-labelledby="participation-games-title">
-    <h2 id="participation-games-title">Your games played</h2>
-    <p>After a session, log the game and date to keep track of what you’ve tried. This is your private list.</p>
+    <h2 id="participation-games-title">${h.readOnly ? 'Example game log' : 'Your games played'}</h2>
+    <p>${h.readOnly ? 'This is a fictional member’s private game log. Open your own workspace to keep track of games you have played.' : 'After a session, log the game and date to keep track of what you’ve tried. This is your private list.'}</p>
     ${plays.length ? `<details><summary>Show your game log (${number.format(plays.length)})</summary><ul class="participation-list">${plays.map(play => `<li><div><strong>${h.e(play.title)}</strong><p><time datetime="${h.e(play.playedOn)}">${h.dateText(play.playedOn)}</time></p></div>${h.actionButton('Remove entry', 'team-game-remove', play.id, 'secondary', `aria-label="Remove ${h.e(play.title)} from your game log"`)}</li>`).join('')}</ul></details>` : ''}
   </section>`;
 }
@@ -61,6 +61,7 @@ export function gamifyPage(state, id, h) {
       <a class="button secondary" href="#gamify" ${games ? '' : 'aria-current="page"'}>Participation</a>
       <a class="button secondary" href="#gamify/games" ${games ? 'aria-current="page"' : ''}>Team games</a>
     </nav>
+    ${h.readOnly ? `<section class="panel" aria-label="Read-only example"><h2>You are viewing a fictional member</h2><p>Saving games to the log and changing records are disabled in this example. Open your own workspace to log a game under your signed-in account.</p><a class="button" href="${h.e(h.workingGamesUrl)}">Open my game log</a></section>` : ''}
     ${games ? `${gameHistory(state, h)}${teamGamesIndex({ ...h, actor: state.actor })}` : `${memberParticipation(state, h)}${ideaBoard(state, h)}${gamifyView(state, h)}`}
   </div>`;
 }

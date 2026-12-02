@@ -159,17 +159,17 @@ export function onboardingView(state, id, { e, heading, icon, civicTools = false
       ${demo && state.actor?.role === 'organiser' ? '<a class="button secondary" href="#onboarding/applications">Open sample applications</a>' : ''}
     </div>`}
     ${demo ? '<p class="callout"><strong>Fictional exercise.</strong> Use the sample profiles and answers. Keep real identity documents, payment details and personal information out of this exercise.</p>' : ''}
-    ${review ? reviewPanel(state, policy, e) : demo ? applicantPanel(state, policy, e) : liveGuidance(pilot, state.actor?.role === 'organiser')}
+    ${review ? reviewPanel(state, policy, e) : demo ? applicantPanel(state, policy, e) : liveGuidance(pilot, state.actor?.role === 'organiser' && state.applicationsAvailable===true)}
     ${review ? '' : `<section class="panel wide-panel onboarding-steps" aria-labelledby="onboarding-steps-heading">
       <div class="section-heading"><h2 id="onboarding-steps-heading">Steps for real membership</h2>${icon('onboarding')}</div>
       <ol>${stages.map(([name, detail]) => `<li><h3>${e(name)}</h3><p>${e(detail)}</p></li>`).join('')}</ol>
-      <h3>Political work and team induction</h3>
-      <p>Members work on policy, outreach and building and running party systems. Team games are one part of induction. Plan for one half-day or full-day session in your first three months, or an informal evening format held at most once a month. Political meetings run separately.</p>
-      <p>After the first check-in, record each game from start to finish with video, audio and screen capture as suited to the game. Review the footage to see how the team works, which roles suit people and what skills they can share.</p>
+      <h3>Political work and proposed team induction</h3>
+      <p>Members work on policy, outreach and building and running party systems. The proposed induction includes one half-day or full-day team games session in the first three months, or an informal evening format held at most once a month. Political meetings run separately.</p>
+      <p>The proposed recording process starts after an unrecorded check-in and separate consent from everyone involved. It would capture each game from start to finish with video, audio and screen capture as suited to the game, followed by private team review. Recording, private replay and deletion tools are not available in this workspace yet; access and retention arrangements must be agreed before recording begins.</p>
       <p>Keep building skills together after induction. In Gamify Democracy you can track your participation and suggest new activities for members to try.</p>
       <div class="button-row subheading"><a class="button secondary" href="#gamify/games">Browse the team games index</a>${civicTools ? '<a class="button quiet" href="#training/first-quarter-team-games">Open the first-quarter team games lesson →</a>' : ''}</div>
-      <h3 class="subheading">Membership payments</h3>
-      <p>After the initial eligibility review, pay a one-off application fee of at least A$5 for assessment and verification costs. On approval, pay one quarter of the annual fee for your first three months. At the end of those three months, choose whether to renew for a full year at the annual fee. You’ll see the amount, what it covers and the terms before each payment.</p>
+      <h3 class="subheading">Proposed membership payments</h3>
+      <p>The proposed sequence is an assessment fee after initial eligibility review, followed on approval by three months at one quarter of the annual fee, then a choice to renew for a full year. The earlier starting figure of A$5 is a proposal, not an approved assessment fee. No price or payment provider is agreed and payments are closed. Any agreed amount, cost breakdown, renewal and refund terms must be shown before payment.</p>
       <p class="subheading">You can take part in public civic work, explore the ideas and learn at your own pace while the membership process is being developed.</p>
       <div class="button-row subheading"><a class="button secondary" href="#resources">Explore public resources</a><a class="button secondary" href="https://p4a.xyz/pages/constitution.html" target="_blank" rel="noopener noreferrer">Open the public constitution workbench ↗</a></div>
     </section>`}

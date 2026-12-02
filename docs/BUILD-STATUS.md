@@ -1,5 +1,13 @@
 # Build status and connection checklist
 
+## Current launch checkpoint: 2 December 2026
+
+The existing private Worker is attached to `members.p4a.xyz`; `p4a.xyz` remains hosted on GitHub Pages. Training examples now check answers without saving fictional progress, and game examples link to the signed-in person's own workspace. Applicant review has bounded pagination and sorting instead of stopping at 100 records. Normal pilot API requests read and authorise one fresh snapshot instead of two; asset and revocation checks remain intact. The full suite passes 214 tests, and the public build contains 65 allowlisted files.
+
+This is readiness work for an invited workspace, not an open membership launch. Actual admission, distinct account provisioning/recovery, operating/privacy arrangements and verified correction/reopening still require work. Use the [master checkpoint](ONBOARDING-GOVERNANCE-MATRIX.md#2-december-2026-launch-readiness-filming-and-cost-checkpoint) and [video sequence](ONBOARDING.md#recording-sequence-for-the-current-build) for the current state. Earlier dated build notes below describe their own checkpoints.
+
+## Original build checkpoint
+
 Verified 7 November 2026, Australia/Brisbane. This records the local implementation, separate public preview and remaining production connections.
 
 ## Scope

@@ -1,11 +1,13 @@
 import { readFile, writeFile, mkdir, copyFile, readdir, lstat, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publicOnboardingNavigation } from './public-onboarding-links.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const output = path.join(root, 'dist');
 const publicFiles = [
-  'index.html', 'app.mjs', 'styles.css', 'civic-icons.css', 'civic-icons.mjs',
+  'index.html', 'app.mjs', 'styles.css', 'civic-icons.css', 'civic-icons.mjs', 'workspace-navigation.mjs', 'centre-overview.mjs', 'centre-layout.css',
+  'groups-workspace.mjs', 'groups-workspace.css',
   'constitution.mjs', 'gamify.mjs', 'gamify.css', 'member-participation.mjs', 'team-games-index.mjs', 'local-nodes.mjs', 'scroll-memory.mjs', 'jra-values.mjs', 'aura-overview.mjs', 'onboarding.mjs',
   'team-games-classics.mjs', 'team-games-sports.mjs', 'profile-influences.mjs',
   'constitution-trial.mjs', 'constitution-trial-model.mjs', 'constitution-trial.css',
@@ -17,7 +19,7 @@ const publicFiles = [
   'favicon.svg', 'robots.txt', 'LICENCE.md',
   'artwork/p4a-civic-icons-v1.png', 'artwork/gamify-democracy.svg', 'artwork/campaign-command-centre.png',
   'artwork/connected-ideas-icons.png', 'artwork/aura-genesis-geode.png', 'artwork/p4a-membership.png',
-  'artwork/p4a-membership-mark.png',
+  'artwork/p4a-membership-mark.png', 'artwork/p4a-workspace-tools-v1.png',
 ];
 const domainFiles = ['domain.mjs', 'gamify.mjs', 'errors.mjs', 'seed.mjs', 'constitution-seed.mjs', 'onboarding.mjs'];
 // The guide is the landing page. Do not copy the source index alias: it exists
@@ -57,8 +59,11 @@ export function applicationPreviewHtml(contents, page) {
     if (buttons.length !== 1 || !/\sdisabled(?:\s|>)/.test(buttons[0]) || /<(?:input|select|textarea)\b[^>]*\bname\s*=|<input\b[^>]*\btype\s*=\s*["'](?:submit|image)["']/i.test(contents)) {
       throw new Error('Application preview contains an unreviewed submission control.');
     }
-  } else if (/<(?:form|input|select|textarea|button)\b/i.test(contents)) {
-    throw new Error('Application guide must remain a read-only page.');
+  } else {
+    if (/<(?:form|input|select|textarea|button)\b/i.test(contents)) throw new Error('Application guide must remain a read-only page.');
+    contents = replaceOnce(contents, /<div class="guide-layout">/g, '<div class="guide-layout">\n      ' + publicOnboardingNavigation(), 'public participation pathways');
+    contents = replaceOnce(contents, /<a href="\.\/application\.html">Apply<\/a>/g, '<a href="./application.html">Application preview</a>', 'preview navigation label');
+    contents = replaceOnce(contents, /Membership application <span aria-hidden="true">→<\/span>/g, 'Application preview <span aria-hidden="true">→</span>', 'preview footer label');
   }
   return contents;
 }
