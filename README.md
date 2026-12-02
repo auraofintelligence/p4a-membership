@@ -2,7 +2,7 @@
 
 A working custom membership and civic CRM foundation for **P4A the Purple Party for Australia**, built on 7 November 2026. It connects people, groups, projects, reviewable priorities and voluntary contribution. The application is separate from the existing civic websites and the committees project. It is the developing people, learning, collaboration and governance layer, not an operational political-party register.
 
-**README reviewed 25 November 2026. Repository snapshot: 12 November 2026, commit `892bb19`.**
+**Launch readiness reviewed 2 December 2026.** See the [current readiness and filming checkpoint](docs/ONBOARDING-GOVERNANCE-MATRIX.md#2-december-2026-launch-readiness-filming-and-cost-checkpoint) for verified behavior and remaining admission requirements.
 
 ## Three complementary P4A workspaces
 
@@ -86,7 +86,9 @@ Never copy sample records into a live workspace or use one project's database, A
 
 ## Private Cloudflare pilot
 
-The private pilot implementation in [wrangler.pilot.jsonc](wrangler.pilot.jsonc) is designed for its own D1 database. The tracked template disables public routes and contains a placeholder binding ID; this README review does not inspect the private deployment. It starts with the configured organiser profile and empty working groups, projects and drafts. Changes persist across sign-ins. An organiser can create the first private working group and use it to start a project. Cloudflare Access restricts the workspace to the verified organiser aliases.
+The private workspace is attached to [members.p4a.xyz](https://members.p4a.xyz/), using the existing `p4a-membership-pilot` Worker, D1 database and Worker-level Cloudflare Access application. The public `p4a.xyz` site remains on GitHub Pages. The new hostname has a valid HTTPS certificate and redirects signed-out requests to Access; DNS caches can take time to update. Workspace access does not establish formal membership or open applications.
+
+The tracked [wrangler.pilot.jsonc](wrangler.pilot.jsonc) remains a safe template with routes disabled and a placeholder database ID. The verified ignored deployment configuration uses the existing database, preserves secrets, and includes `routes: [{ "pattern": "members.p4a.xyz", "custom_domain": true }]` alongside the existing `workers.dev` address. Preserve this route when deploying; do not use the placeholder template to replace the live configuration. The following setup steps are for a separate new environment, not instructions to recreate the existing resources.
 
 1. Create a dedicated D1 database named `p4a-membership-pilot`, apply [the pilot migrations](migrations/pilot/), and use its ID in an ignored local copy of the configuration. Resolve the entry point, assets and migration paths from the copy's location. The tracked template disables public routes.
 2. Create a Cloudflare Access application for this Worker or its exact `workers.dev` hostname. Use an Allow policy with the invited email addresses and an authenticated sign-in method such as One-time PIN. Use a policy specific to the pilot.

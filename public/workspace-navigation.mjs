@@ -12,6 +12,12 @@ export function perspectivePath(role,{owner=false,fictionalOwnerView=false}={}){
  return '/webmaster-role-preview.html?role='+encodeURIComponent(role)+(owner||fictionalOwnerView?'&view=fictional':'')+'#'+target;
 }
 
+// Return to the signed-in account without carrying fictional committee IDs.
+export function workingWorkspacePath(hash='#home') {
+ const personal=/^#(?:home|tools|profile|gamify(?:\/games)?|training(?:\/[a-z0-9-]+)?)$/;
+ return '/index.html'+(personal.test(hash)?hash:'#home');
+}
+
 const catalogueRoutes=new Set(['#tools','#webmaster','#webmaster/overview','#webmaster/views']);
 const returnRoles=new Set(['webmaster','chair','deputy','secretary','assistant-secretary','treasurer','committee','reviewer','member','applicant']);
 const toolCategories=new Set(['together','committee','learning','planning','knowledge']);

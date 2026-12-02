@@ -1,4 +1,4 @@
-import { listApplications, updateApplicationStatus } from './application-store.mjs';
+import { listApplicationPage, updateApplicationStatus } from './application-store.mjs';
 import { AppError } from './errors.mjs';
 import { json, readBody, requireSameOrigin } from './http.mjs';
 
@@ -8,9 +8,12 @@ export async function reviewApplications(request, database, identity, headers = 
   const actor = { id: identity.subject, role: identity.role };
   try {
     if (request.method === 'GET') {
-      const status = new URL(request.url).searchParams.get('status') || undefined;
-      const records = await listApplications(database, actor, { status });
-      return json({ records }, 200, headers);
+      const parameters = new URL(request.url).searchParams;
+      const status = parameters.get('status') || undefined;
+      const order = parameters.get('order') ?? 'oldest';
+      const cursor = parameters.get('cursor') ?? undefined;
+      const page = await listApplicationPage(database, actor, { status, order, cursor });
+      return json(page, 200, headers);
     }
     if (request.method === 'POST') {
       requireSameOrigin(request);

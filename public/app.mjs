@@ -1,6 +1,6 @@
 import {rememberScrollPositions, restoreScrollPositions, focusSelectedClause} from './scroll-memory.mjs';
 import {civicIcon, compactLabels} from './civic-icons.mjs';
-import {workspaceEntry,perspectivePath,cataloguePath,catalogueLaunchHref,catalogueReturnHref,catalogueSnapshot,validCatalogueToken,returnNavigation,sameWorkspaceDocument} from './workspace-navigation.mjs';
+import {workspaceEntry,perspectivePath,workingWorkspacePath,cataloguePath,catalogueLaunchHref,catalogueReturnHref,catalogueSnapshot,validCatalogueToken,returnNavigation,sameWorkspaceDocument} from './workspace-navigation.mjs';
 import {workspaceHome, toolsDirectory, mountToolsDirectory, committeeHomeSummary} from './centre-overview.mjs';
 import {groupWorkspace} from './groups-workspace.mjs';
 import {homeDoors, campaignsView, campaignReplicationPrompt, localNodesView, redlandsCivicLab} from './local-nodes.mjs';
@@ -59,7 +59,7 @@ if(webmasterEntry&&!location.hash)history.replaceState(history.state,'',location
 const ownerTools=()=>state.ownerTools===true;
 const webmasterTools=()=>ownerTools()||scopedPermission('access.view','system','p4a');
 const privateShell=()=>isPilot()||Boolean(rolePreview)||state.mode==='showcase';
-const perspectiveUrl=role=>perspectivePath(role,{owner:ownerTools(),fictionalOwnerView:pageQuery.get('view')==='fictional'});
+const perspectiveUrl=role=>role==='actual'?workingWorkspacePath(location.hash):perspectivePath(role,{owner:ownerTools(),fictionalOwnerView:pageQuery.get('view')==='fictional'});
 function committeeContext(){
   const rows=state.committeeDirectory?.committees||[],parts=location.hash.slice(1).split('/');
   const selected=new URLSearchParams(location.search).get('committee');
@@ -78,7 +78,7 @@ const activePerspective = () => rolePreview || (state.readOnly && state.fictiona
 function restrictPreview() {
   if(!readOnly())return;
   document.querySelectorAll('[data-action], form[data-form] button[type=submit], [data-task]').forEach(el=>{
-    if(!previewActions.has(el.dataset.action)){el.disabled=true;el.setAttribute('aria-disabled','true');}
+    if(!previewActions.has(el.dataset.action)){el.disabled=true;el.setAttribute('aria-disabled','true');el.title='Read-only example. Open My workspace to save your own records.';}
   });
 }
 function routeAllowed(key) {
@@ -418,7 +418,7 @@ function render() {
   const banner = $('#demo-banner');
   banner.hidden = state.mode !== 'demo' && !pilot && !readOnly();
   banner.classList.toggle('pilot-banner', pilot);
-  banner.innerHTML = readOnly() ? '<strong>DEMO · '+e(roleName(rolePreview||'webmaster'))+'</strong> Example records only. <a href="'+(pageQuery.get('view')==='fictional'?'/index.html#webmaster':'/webmaster.html')+'">Back to Webmaster</a>.' : pilot
+  banner.innerHTML = readOnly() ? '<strong>READ-ONLY '+e(roleName(rolePreview||'webmaster'))+' EXAMPLE</strong> These fictional records cannot be changed. <a href="'+e(workingWorkspacePath(location.hash))+'">Open my workspace to save my own records</a>.' : pilot
     ? '<strong>YOUR PRIVATE WORKSPACE</strong> Your groups, projects and drafts are saved here.'
     : '<strong>LOCAL WORKING DEMO</strong> Fictional people, groups and records. Changes stay on this computer; no emails or payments are sent.';
   const views = { tools:()=>toolsDirectory(centreOptions(),{icon}), onboarding: () => onboardingView(state, id, { e, heading, icon, civicTools }), gamify: () => gamifyPage(state, id, participationHelpers()), nodes: () => localNodesView({ heading, icon }), campaigns: () => campaignsView({ heading, icon, pilot: civicTools }), constitution: () => constitutionPage(id), home, projects, priority: priorities, people: () => people(id), groups:()=>groups(id), hours, transparency, resources: auraPage ? () => auraOverview({ e, heading, icon }) : connected, profile };
@@ -431,7 +431,7 @@ function render() {
     views.readiness = () => readiness?.readinessView(id, { e, heading, icon }) || '<div class="panel"><p role="status">Opening the electoral readiness calendar…</p></div>';
   }
   if (route === 'training' && civicTools) {
-    views.training = () => training?.trainingView(id, trainingActor, { e, heading, sharedCompleted: state.actor ? state.myLearning : undefined }) || '<div class="panel"><p role="status">Opening civic training…</p></div>';
+    views.training = () => training?.trainingView(id, trainingActor, { e, heading, sharedCompleted: state.actor ? state.myLearning : undefined, readOnly: readOnly() }) || '<div class="panel"><p role="status">Opening civic training…</p></div>';
   }
   if (route === 'finance') {
     if (compareFinance) views.finance = () => fundraisingCompareView({ e, heading });
@@ -495,7 +495,8 @@ function render() {
   if (route === 'training' && civicTools && training) {
     training.mountTraining($('#main'), trainingActor, {
       sharedCompleted: state.myLearning || [],
-      completeModule: state.actor ? moduleId => {
+      readOnly: readOnly(),
+      completeModule: state.actor && !readOnly() ? moduleId => {
         if (state.actor?.id !== trainingActor) throw new Error('The active profile changed. Open the module again.');
         return command('training.complete', { moduleId }, { rerender: false });
       } : undefined,
@@ -507,7 +508,7 @@ function render() {
       if (!hasCivicTools() || !usesTrainingProgress(...location.hash.slice(1).split('/'))) return;
       if (location.hash.split('/')[0] !== '#training') {
         const metric = $('[data-training-progress]');
-        const progress = training.trainingProgress(state.actor.id, state.myLearning);
+        const progress = training.trainingProgress(state.actor.id, state.myLearning, { readOnly: readOnly() });
         if (metric) metric.textContent = `${progress.completed} of ${progress.total}`;
         return;
       }
@@ -579,7 +580,7 @@ function usesTrainingProgress(route, id) {
 }
 function participationHelpers() {
   const civicTools = hasCivicTools();
-  return { ...gamifyHelpers(), icon, civicTools, trainingProgress: civicTools && state.actor ? training?.trainingProgress(state.actor.id, state.myLearning) : null };
+  return { ...gamifyHelpers(), icon, civicTools, readOnly: readOnly(), workingGamesUrl: workingWorkspacePath('#gamify/games'), trainingProgress: civicTools && state.actor ? training?.trainingProgress(state.actor.id, state.myLearning, { readOnly: readOnly() }) : null };
 }
 function showDialog(title,intro,body,form,submit='Save',id=''){dialogReturnFocus=document.activeElement;$('#dialog').innerHTML=`<div class="dialog-heading"><h2 id="dialog-title">${e(title)}</h2><button class="close" data-action="close-dialog" aria-label="Close dialog">×</button></div><p class="dialog-intro">${e(intro)}</p><form data-form="${form}" data-id="${e(id)}"><div class="form-grid">${body}</div><div class="form-error" role="alert"></div><div class="form-actions"><button type="button" class="button secondary" data-action="close-dialog">Cancel</button><button class="button" type="submit">${e(submit)}</button></div></form>`;$('#dialog').showModal();}
 function closeDialog(){$('#dialog').close();if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus();else $('#main').focus({preventScroll:true});}

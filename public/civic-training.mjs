@@ -15,13 +15,13 @@ function isLocallyComplete(actorId, moduleId) {
   }
 }
 
-function completedModules(actorId, sharedIds) {
+function completedModules(actorId, sharedIds, { readOnly = false } = {}) {
   const completed = new Set(sharedIds);
-  return new Set([...moduleIds].filter(id => completed.has(id) || isLocallyComplete(actorId, id)));
+  return new Set([...moduleIds].filter(id => completed.has(id) || !readOnly && isLocallyComplete(actorId, id)));
 }
 
-export function trainingProgress(actorId, sharedIds = []) {
-  return { completed: completedModules(actorId, sharedIds).size, total: moduleIds.size };
+export function trainingProgress(actorId, sharedIds = [], options = {}) {
+  return { completed: completedModules(actorId, sharedIds, options).size, total: moduleIds.size };
 }
 
 function moduleCard(module, completed, e) {
@@ -62,9 +62,11 @@ function trainingSources(sources, e) {
   }).join('')}</ul>`;
 }
 
-export function trainingView(id, actorId, { e, heading, sharedCompleted }) {
-  const completed = completedModules(actorId, sharedCompleted || []);
-  const progressNote = sharedCompleted
+export function trainingView(id, actorId, { e, heading, sharedCompleted, readOnly = false }) {
+  const completed = completedModules(actorId, sharedCompleted || [], { readOnly });
+  const progressNote = readOnly
+    ? 'You can try the scenarios in this example. Answers do not change the fictional profile or save learning progress.'
+    : sharedCompleted
     ? 'New completions save to your profile. Earlier progress in this browser also counts here.'
     : 'Progress is saved in this browser.';
   const selectedTrack = trainingTracks.find(item => item.id === id);
@@ -108,6 +110,7 @@ export function trainingView(id, actorId, { e, heading, sharedCompleted }) {
   const backLabel = track?.title || 'All election guides';
   return `<div class="civic-training-page"><a href="${e(backUrl)}" class="back-link">← ${e(backLabel)}</a>
     ${heading(track?.title || 'Election pathway', module.title, module.summary)}
+    ${readOnly ? `<p class="training-note">${progressNote}</p>` : ''}
     <article class="panel wide-panel training-lesson">
       <p class="training-note">${e(module.minutes)} min${track ? ` · Module ${index + 1} of ${track.modules.length}` : ''}</p>
       ${module.sections.map(section => `<section><h2>${e(section.title)}</h2><p>${e(section.body)}</p></section>`).join('')}
@@ -131,7 +134,7 @@ export function trainingView(id, actorId, { e, heading, sharedCompleted }) {
     </article></div>`;
 }
 
-export function mountTraining(root, actorId, { sharedCompleted = [], completeModule } = {}) {
+export function mountTraining(root, actorId, { sharedCompleted = [], completeModule, readOnly = false } = {}) {
   const form = root.querySelector('[data-training-module]');
   if (!form) return;
   const module = modules.find(item => item.id === form.dataset.trainingModule);
@@ -148,6 +151,11 @@ export function mountTraining(root, actorId, { sharedCompleted = [], completeMod
     feedback.textContent = `${option.correct ? 'Correct.' : 'Try again.'} ${option.feedback}`;
     feedback.dataset.correct = String(option.correct);
     if (!option.correct) return;
+    if (readOnly) {
+      status.textContent = 'Example answer checked';
+      feedback.textContent += ' This example does not save progress. Open My workspace to record your learning.';
+      return;
+    }
 
     const key = progressKey(actorId, module.id);
     completedThisVisit.add(key);

@@ -6,15 +6,15 @@ export const teamGamesLesson = {
   sections: [
     {
       title: 'Make time for the work',
-      body: 'Members build policy, run party systems and do outreach. Team games are one part of the first three months. Plan one half-day or full-day session, or use informal evenings at most once a month. Keep political meetings on their own schedule. Make most games cooperative and mix in competitive or individual strategy games. Swap who leads and who teaches a game.',
+      body: 'Members build policy, run party systems and do outreach. The proposed first three months include one half-day or full-day team games session, or informal evenings at most once a month. Keep political meetings on their own schedule. Make most games cooperative and mix in competitive or individual strategy games. Swap who leads and who teaches a game.',
     },
     {
       title: 'Choose what to practise',
       body: 'Pick something from the Team games index. In Pictionary, find a clue your teammate can read without words. In doubles tennis, agree who covers the middle and check how you call it. At karaoke, see what helps someone feel comfortable taking a turn. Choose a different format next time and see which skills carry across.',
     },
     {
-      title: 'Record each game from start to finish',
-      body: 'Before choosing a game, check any game and venue rules on the planned recording and use. Do the first check-in before recording starts. Explain who can see the recordings and how long they’ll be kept, then confirm consent. Use video, audio and screen capture as suited to the game and record it from start to finish. Review the recording with the team to spot strengths, find roles that suit people and share skills.',
+      title: 'Plan for recording and private review',
+      body: 'The proposed process would record each game from start to finish using video, audio and screen capture as suited to the game. Before recording, check game and venue rules, hold an unrecorded check-in, explain private access and retention, and confirm everyone’s separate consent. The aim is to review the recording with the team to spot strengths, find roles that suit people and share skills. Recording, private replay and deletion tools are not available in this workspace yet; those arrangements must be in place before recording begins.',
     },
     {
       title: 'Review how the team played',

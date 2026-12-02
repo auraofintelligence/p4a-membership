@@ -86,20 +86,61 @@ export async function submitApplication(database, fields, now = new Date()) {
   return { received: true };
 }
 
-export async function listApplications(database, actor, { limit = 100, includeClosed = false, status } = {}) {
+function readCursor(cursor, filter, order) {
+  if (cursor === undefined) return null;
+  let value;
+  try {
+    if (typeof cursor !== 'string' || cursor.length > 512 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
+    value = JSON.parse(atob(cursor.replace(/-/g, '+').replace(/_/g, '/')));
+    if (!Array.isArray(value) || value.length !== 5 || value[0] !== 1 || value[1] !== filter || value[2] !== order ||
+        typeof value[3] !== 'string' || new Date(value[3]).toISOString() !== value[3] ||
+        typeof value[4] !== 'string' || !/^[A-Za-z0-9-]{1,80}$/.test(value[4])) throw new Error();
+  } catch { fail('This application page is no longer valid. Return to the first page.'); }
+  return { submittedAt: value[3], id: value[4] };
+}
+
+// Cursors carry only keys already visible to the authorised reviewer. They are
+// continuation positions, never credentials, and are bound to the filter/order.
+function applicationCursor(record, filter, order) {
+  return btoa(JSON.stringify([1, filter, order, record.submittedAt, record.id]))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function readApplications(database, actor, { limit = 100, includeClosed = false, status, cursor, order = 'oldest' } = {}, lookahead = false) {
   requireOrganiser(actor);
   requireDatabase(database);
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 || typeof includeClosed !== 'boolean') fail('Choose a list limit from 1 to 100.');
   if (status !== undefined && !statuses.includes(status)) fail('Choose a valid application status.');
-  const filter = status !== undefined ? 'WHERE status = ?1' : includeClosed ? '' : "WHERE status <> 'closed'";
+  if (!['oldest', 'newest'].includes(order)) fail('Choose oldest or newest applications first.');
+  const filter = status ?? (includeClosed ? 'all' : 'open');
+  const after = readCursor(cursor, filter, order);
+  const parameters = [], conditions = [];
+  const bind = value => { parameters.push(value); return `?${parameters.length}`; };
+  if (status !== undefined) conditions.push(`status = ${bind(status)}`);
+  else if (!includeClosed) conditions.push("status <> 'closed'");
+  if (after) {
+    const timestamp = bind(after.submittedAt), id = bind(after.id), comparison = order === 'oldest' ? '>' : '<';
+    conditions.push(`(submitted_at ${comparison} ${timestamp} OR (submitted_at = ${timestamp} AND id ${comparison} ${id}))`);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const direction = order === 'oldest' ? 'ASC' : 'DESC';
   const query = database.prepare(`SELECT id, name, email, jurisdiction,
     policy_version AS policyVersion, suggested_games AS suggestedGames, contact_phone AS contactPhone,
     local_area AS localArea, electoral_enrolment AS electoralEnrolment, membership_intent AS membershipIntent,
     status, submitted_at AS submittedAt, updated_at AS updatedAt
-    FROM applications ${filter} ORDER BY submitted_at ASC, id ASC LIMIT ${status !== undefined ? '?2' : '?1'}`);
-  const result = await (status !== undefined ? query.bind(status, limit) : query.bind(limit)).all();
+    FROM applications ${where} ORDER BY submitted_at ${direction}, id ${direction} LIMIT ${bind(limit + (lookahead ? 1 : 0))}`);
+  const result = await query.bind(...parameters).all();
   if (result?.success !== true || !Array.isArray(result.results)) fail('The applications register is temporarily unavailable.', 503);
-  return result.results;
+  const records = result.results.slice(0, limit);
+  return { records, nextCursor: lookahead && result.results.length > limit ? applicationCursor(records.at(-1), filter, order) : null };
+}
+
+export async function listApplications(database, actor, options) {
+  return (await readApplications(database, actor, options)).records;
+}
+
+export async function listApplicationPage(database, actor, options) {
+  return readApplications(database, actor, options, true);
 }
 
 // The actor must come from the private Worker's verified identity, never from
