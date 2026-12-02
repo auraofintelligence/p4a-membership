@@ -4,6 +4,7 @@ import { pilotStore } from './pilot-store.mjs';
 import { reviewApplications } from './application-review.mjs';
 import { AppError } from './errors.mjs';
 import { centre001Access } from './scoped-access.mjs';
+import { refreshWatches } from './centre001-research.mjs';
 
 const pilotHeaders = {
   'Cache-Control': 'no-store',
@@ -11,6 +12,10 @@ const pilotHeaders = {
 };
 
 export default {
+  async scheduled(event, env) {
+    if (env.PILOT_MODE !== 'private') return;
+    await refreshWatches(pilotStore(env,{id:'pilot-organiser',name:env.PILOT_ORGANISER_NAME}), new Date(event.scheduledTime));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const dedicated = url.hostname === 'localcms001.p4a.xyz';

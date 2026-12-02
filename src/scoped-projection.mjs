@@ -8,7 +8,9 @@ import { committeeDirectory, filterCommitteeTasks } from './committee-governance
 // organiser projection. All alternate private projections share this path.
 export function authorisedProjection(state, actor, mode, workspace, now = new Date()) {
   const access = mode === 'pilot' && centre001Access(state, actor, now);
-  const desk = access ? { centre001: { ...access, helpers:access.delegate?centre001Helpers(state,now):[], items: structuredClone(state.centre001Items ?? []) } } : {};
+  const desk = access ? { centre001: { ...access, helpers:access.delegate?centre001Helpers(state,now):[],
+    items: structuredClone(state.centre001Items ?? []),
+    reports: structuredClone(state.centre001Reports ?? {}) } } : {};
   if (actor?.access !== 'scoped') {
     const result=projectState(state,actor,mode,workspace);
     if(actor)result.projects=filterCommitteeTasks(state,actor,result.projects,now);

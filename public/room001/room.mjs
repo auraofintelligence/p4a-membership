@@ -1,11 +1,13 @@
+import {windows,actionIcon,reportView,showsView} from './question-research.mjs';
 import {starters,deskStarters} from './starters.mjs';
 import {sources} from './sources.mjs';
 const $=s=>document.querySelector(s);
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const desks={
-  overview:['Command centre',0],sources:['Source library',1],media:['Media directories',6],national:['National opportunities',7],
+  overview:['Command centre',0],questions:['Questions',1],sources:['Source library',1],media:['Media directories',6],national:['National opportunities',7],
   outreach:['Outreach desk',2],content:['Content drafts',3],conversations:['Conversations',4],review:['Review queue',5],helpers:['Helpers & handovers',8],
 };
+const replyScopes={clarify:'Confirm what may be shared',reply:'Reply to sender',share:'Sender permits an attributed summary'};
 const phases={draft:'Draft',review:'Awaiting review',approved:'Approved',recorded:'Action recorded'};
 const kinds={research:'Research note',draft:'Content draft','follow-up':'Outreach'};
 const sprite=id=>'<span aria-hidden="true" class="sprite s'+id+'"></span>';
@@ -38,8 +40,8 @@ document.addEventListener('keydown',ev=>{if(!menu.classList.contains('open'))ret
   if(ev.key==='Tab'){const list=[...menu.querySelectorAll('button,a')];if(ev.shiftKey&&document.activeElement===list[0]){ev.preventDefault();list.at(-1).focus();}else if(!ev.shiftKey&&document.activeElement===list.at(-1)){ev.preventDefault();list[0].focus();}}
 });
 function nav(){
-  const group=(name,keys)=>'<div class="nav-group"><p class="nav-heading">'+name+'</p>'+keys.map(key=>'<a href="#'+key+'" '+(view===key?'aria-current="page"':'')+'>'+sprite(desks[key][1])+desks[key][0]+'</a>').join('')+'</div>';
-  $('#desks').innerHTML=group('Explore',['overview','sources','media','national'])+group('Your workspace',['outreach','content','conversations','review','helpers']);
+  const group=(name,keys)=>'<div class="nav-group"><p class="nav-heading">'+name+'</p>'+keys.map(key=>'<a href="#'+key+'" '+(view===key?'aria-current="page"':'')+'>'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+desks[key][0]+'</a>').join('')+'</div>';
+  $('#desks').innerHTML=group('Explore',['overview','questions','sources','media','national'])+group('Your workspace',['outreach','content','conversations','review','helpers']);
 }
 function cards(items,empty){
   return items.length?'<div class="project-grid work-cards">'+items.map(i=>'<article class="project-card"><span class="source-category">'+e(kinds[i.kind])+' · '+e(i.reach)+'</span><h3>'+itemLink(i)+'</h3><p>'+e(i.contact||i.place||'')+'</p><span class="phase">'+phases[phase(i)]+'</span><p class="small">'+e(i.assigneeName||'Unassigned')+(i.due?' · Follow up '+e(i.due):'')+'</p></article>').join('')+'</div>':'<div class="empty-state"><p>'+e(empty)+'</p></div>';
@@ -49,9 +51,9 @@ function journey(){
   return '<section class="journey"><h2>Outreach flow</h2><ol>'+steps.map(([key,label])=>'<li><a href="#'+key+'">'+sprite(desks[key][1])+e(label)+'</a></li>').join('')+'</ol></section>';
 }
 function overview(){
-  const tiles=[['outreach','Prepare a contact or follow-up'],['content','Write and revise material'],['conversations','Pick up a reply'],['review','Check work before it goes out'],['helpers','Hand work to a person or AI'],['national','Explore federal sources']];
+  const tiles=[['questions','Connect context, teammates and public research'],['outreach','Prepare a contact or follow-up'],['content','Write and revise material'],['conversations','Pick up a reply'],['review','Check work before it goes out'],['helpers','Hand work to a person or AI'],['national','Explore federal sources']];
   const waiting=desk.items.filter(i=>phase(i)==='review');
-  return '<section class="dashboard-hero"><img src="/room001/point-lookout.jpg" alt="Main Beach from Point Lookout on Minjerribah"><p class="eyebrow">P4A · Local and national</p><h2>Your local<br>command centre.</h2><div class="actions hero-actions">'+link('outreach','Open outreach desk')+link('media','Browse media')+link('sources','Open source library')+'</div></section><p class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:View_of_Main_Beach_from_Point_Lookout_(North_Stradbroke_Island).JPG">Main Beach, Point Lookout</a> · S. Newrick · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped and overlaid.</p><div class="content">'+journey()+'<section class="command-actions"><div class="panel-head"><h2>Your workspace</h2></div><div class="command-grid">'+tiles.map(([key,copy])=>'<a class="command-action desk-link" href="#'+key+'">'+sprite(desks[key][1])+'<span><strong>'+desks[key][0]+'</strong><small>'+copy+'</small></span><span class="command-arrow" aria-hidden="true">↗</span></a>').join('')+'</div></section><div class="panel-head"><h2>Pick up your work</h2>'+link('review',waiting.length+' awaiting review')+'</div>'+cards([...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,6),'Choose a source or start an outreach draft to begin.')+'</div>';
+  return '<section class="dashboard-hero"><img src="/room001/point-lookout.jpg" alt="Main Beach from Point Lookout on Minjerribah"><p class="eyebrow">P4A · Local and national</p><h2>Your local<br>command centre.</h2><div class="actions hero-actions">'+link('outreach','Open outreach desk')+link('media','Browse media')+link('sources','Open source library')+'</div></section><p class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:View_of_Main_Beach_from_Point_Lookout_(North_Stradbroke_Island).JPG">Main Beach, Point Lookout</a> · S. Newrick · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped and overlaid.</p><div class="content">'+journey()+'<section class="command-actions"><div class="panel-head"><h2>Your workspace</h2></div><div class="command-grid">'+tiles.map(([key,copy])=>'<a class="command-action desk-link" href="#'+key+'">'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+'<span><strong>'+desks[key][0]+'</strong><small>'+copy+'</small></span><span class="command-arrow" aria-hidden="true">↗</span></a>').join('')+'</div></section><div class="panel-head"><h2>Pick up your work</h2>'+link('review',waiting.length+' awaiting review')+'</div>'+cards([...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,6),'Choose a source or start an outreach draft to begin.')+'</div>';
 }
 function libraryView(){
   const pool=library.filter(r=>view==='national'?r[1]==='national':view==='media'?r[0].startsWith('directory-'):true);
@@ -67,7 +69,7 @@ function libraryView(){
   }
   main.querySelector('.toolbar').oninput=()=>{limit=12;filter();};$('#more').onclick=()=>{limit+=24;filter();};filter();
 }
-function title(key){return '<div class="route-heading">'+sprite(desks[key][1])+'<h2>'+desks[key][0]+'</h2></div>';}
+function title(key){return '<div class="route-heading">'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+'<h2>'+desks[key][0]+'</h2></div>';}
 function flow(i){return '<div class="flow" aria-label="Workflow">'+Object.entries(phases).map(([k,v])=>'<span '+(phase(i)===k?'aria-current="step" class="phase"':'')+'>'+v+'</span>').join('<span aria-hidden="true">→</span>')+'</div>';}
 const solo=()=>desk.owner&&!desk.helpers.length;
 function itemView(i){
@@ -82,8 +84,11 @@ function itemView(i){
   }
   if(desk.write&&own&&stage==='approved')controls+=button('Copy approved text','copy-approved',i.id)+(i.contactUrl?'<a class="button secondary" href="'+e(i.contactUrl)+'" target="_blank" rel="noopener noreferrer">Open contact route ↗</a>':'')+button(i.kind==='draft'?'Log publication':'Log outbound contact','record',i.id,false);
   if(desk.write)controls+=button('Log incoming reply','reply',i.id);
-  const history=(i.history||[]).map(h=>'<li><strong>'+e(h.event)+'</strong> · '+e(h.by)+'<br><small>'+e(when(h.at))+'</small>'+(h.note?'<p class="log-note">'+e(h.note)+'</p>':'')+(h.followUpDue?'<p>Follow up '+e(h.followUpDue)+'</p>':'')+(h.approvedDraft?'<details><summary>Approved copy</summary><p class="item-text">'+e(h.approvedDraft.body)+'</p><p>'+e(h.approvedDraft.contact)+'</p></details>':'')+'</li>').join('');
-  return '<div class="content"><article class="panel"><div class="panel-head"><div><p class="eyebrow">'+e(kinds[i.kind])+' · '+e(i.reach)+'</p><h2>'+e(i.title)+'</h2></div>'+link('overview','Dashboard')+'</div>'+flow(i)+'<p>'+e(i.contact||i.place||'')+'</p><p class="item-text">'+e(i.body)+'</p>'+(i.source?'<a href="'+e(i.source)+'" target="_blank" rel="noopener noreferrer">Supporting source ↗</a>':'')+'<p class="meta">Responsible: '+e(i.assigneeName||'Unassigned')+(i.due?' · Follow up '+e(i.due):'')+(i.helper?' · AI assistance: '+e(i.helper):'')+'</p><div class="actions">'+controls+'</div></article><section class="panel"><h2>Handover</h2><div class="actions">'+(desk.write&&(!i.assigneeId||i.assigneeId===state.actor.id)&&i.status!=='done'?button(i.assigneeId?'Release my item':'Take this on','claim',i.id):'')+(desk.delegate&&desk.helpers.length?button('Assign a helper','assign',i.id):'')+(desk.write&&own?button('Prepare AI brief','brief',i.id):'')+'</div></section><section class="panel"><h2>Conversation & decision history</h2>'+(history?'<ol class="history">'+history+'</ol>':'<p>Earlier saved item. New actions are recorded here.</p>')+'</section></div>';
+  const history=(i.history||[]).map(h=>'<li><strong>'+e(h.event)+'</strong> · '+e(h.by)+'<br><small>'+e(when(h.at))+'</small>'+(h.note?'<p class="log-note">'+e(h.note)+'</p>':'')+(h.replyScope?'<p>Permission recorded · '+e(replyScopes[h.replyScope])+'</p>':'')+(h.evidence?'<p><a href="'+e(h.evidence.url)+'" target="_blank" rel="noopener noreferrer">'+e(h.evidence.programme)+'</a> · '+e(h.evidence.type)+' · '+e(h.evidence.day)+(h.evidence.person?' · '+e(h.evidence.person)+' · '+e(h.evidence.role):'')+(h.evidence.roleSource?' · <a href="'+e(h.evidence.roleSource)+'" target="_blank" rel="noopener noreferrer">Role source ↗</a>':'')+'</p>':'')+(h.followUpDue?'<p>Follow up '+e(h.followUpDue)+'</p>':'')+(h.approvedDraft?'<details><summary>Approved copy</summary><p class="item-text">'+e(h.approvedDraft.body)+'</p><p>'+e(h.approvedDraft.contact)+'</p></details>':'')+'</li>').join('');
+  const trail='<section class="panel"><h2>Conversation &amp; decision history</h2>'+(history?'<ol class="history">'+history+'</ol>':'<p>New actions are recorded here.</p>')+'</section>';
+  if(i.question) return '<div class="content"><article class="panel"><div class="panel-head"><h2>'+e(i.title)+'</h2>'+link('questions')+'</div><p class="item-text">'+e(i.body)+'</p></article>'+questionPanel(i)+trail+'</div>';
+  const parent=desk.items.find(row=>row.id===i.questionId);
+  return '<div class="content"><article class="panel"><div class="panel-head"><div><p class="eyebrow">'+e(kinds[i.kind])+' · '+e(i.reach)+'</p><h2>'+e(i.title)+'</h2></div>'+link('overview','Dashboard')+'</div>'+flow(i)+(parent?'<p>Linked question · '+itemLink(parent)+'</p>':'')+'<p>'+e(i.contact||i.place||'')+'</p><p class="item-text">'+e(i.body)+'</p>'+(i.source?'<a href="'+e(i.source)+'" target="_blank" rel="noopener noreferrer">Supporting source ↗</a>':'')+'<p class="meta">Responsible: '+e(i.assigneeName||'Unassigned')+(i.due?' · Follow up '+e(i.due):'')+(i.helper?' · AI assistance: '+e(i.helper):'')+'</p><div class="actions">'+controls+'</div></article><section class="panel"><h2>Handover</h2><div class="actions">'+(desk.write&&(!i.assigneeId||i.assigneeId===state.actor.id)&&i.status!=='done'?button(i.assigneeId?'Release my item':'Take this on','claim',i.id):'')+(desk.delegate&&desk.helpers.length?button('Assign a helper','assign',i.id):'')+(desk.write&&own?button('Prepare AI brief','brief',i.id):'')+'</div></section><section class="panel"><h2>Conversation & decision history</h2>'+(history?'<ol class="history">'+history+'</ol>':'<p>Earlier saved item. New actions are recorded here.</p>')+'</section></div>';
 }
 function renderPage(){
   if(!desk)return;
@@ -94,6 +99,10 @@ function renderPage(){
   $('#identity').textContent=state.actor.name+' · '+(desk.owner?'Workspace owner':desk.review?'Reviewer':desk.write?'Contributor':'Reader');$('#identity').classList.add('connected');$('#quick').hidden=!desk.write;
   if(['national','media','sources'].includes(view))return libraryView();
   if(view==='overview'){main.innerHTML=overview();return;}
+  if(view==='questions'){
+    main.innerHTML='<div class="content">'+title(view)+cards(desk.items.filter(item=>item.question),'Saved questions will appear here.')+'</div>';
+    return;
+  }
   if(view==='item'){main.innerHTML=itemView(desk.items.find(i=>i.id===itemId));return;}
   const items=[...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
   const copy={outreach:'Choose a source, prepare the message, then request review.',content:'Keep the copy, intended channel and approval together.',conversations:'Open an item to log a reply or pick up its next follow-up.',review:'Open a submitted draft to read the exact text and record a decision.',helpers:'Choose an item to take it on, assign a contributor or prepare a brief for an AI helper.'};
@@ -111,10 +120,12 @@ function form(title,copy,fields,confirm,handler){
   host.innerHTML='<form class="desk-builder"><h3 tabindex="-1">'+e(title)+'</h3><p>'+e(copy)+'</p><div class="form-grid">'+fields+'</div><p data-error role="alert"></p><div class="actions"><button type="submit" class="button">'+e(confirm)+'</button></div></form>';
   const f=host.querySelector('form');
   for(const [name,value] of Object.entries(drafts.get(key)||{})){
-    if(f.elements.namedItem(name))f.elements.namedItem(name).value=value;
+    const field=f.elements.namedItem(name);
+    if(field?.type==='checkbox')field.checked=value==='yes';
+    else if(field)field.value=value;
   }
   f.addEventListener('invalid',ev=>{const details=ev.target.closest('details');if(details)details.open=true;},true);
-  f.oninput=()=>drafts.set(key,Object.fromEntries(new FormData(f)));
+  f.oninput=()=>drafts.set(key,{...Object.fromEntries(new FormData(f)),...(f.elements.watch?{watch:f.elements.watch.checked?'yes':''}:{})});
   f.onsubmit=async ev=>{
     ev.preventDefault();const submit=f.querySelector('[type=submit]');submit.disabled=true;
     f.querySelector('[data-error]').textContent='';
@@ -123,7 +134,7 @@ function form(title,copy,fields,confirm,handler){
     finally{submit.disabled=false;}
   };
 }
-function editor(i,kind,source,starterKey){
+function editor(i,kind,source,starterKey,linkedQuestion=''){
   const suggestion=starters[starterKey]||starters[kind==='draft'?'update':kind==='research'?'verify':'contact'];
   const record=i||{};
   const seedTitle=source?source[2]+' · '+suggestion.label:suggestion.title;
@@ -131,6 +142,7 @@ function editor(i,kind,source,starterKey){
   const fields=input('title','Subject',record.title??seedTitle,'text',true)+
     input('contact','Recipient or publishing channel',record.contact??(kind!=='research'?source?.[2]:'')??'','text',false,180)+
     area('body',kind==='research'?'Research notes':'Editable draft',body)+
+    questionField(record.questionId??linkedQuestion)+
     (source?'<p class="field full">Source: <a href="'+e(source[4])+'" target="_blank" rel="noopener noreferrer">'+e(source[2])+' ↗</a></p>':'')+
     '<details class="field full builder-details"><summary>Source, place &amp; follow-up</summary><div class="form-grid">'+
     select('kind','Desk',kinds,record.kind||kind)+select('reach','Reach',{local:'Local',national:'National'},record.reach||source?.[1]||(view==='national'?'national':'local'))+
@@ -142,9 +154,11 @@ function editor(i,kind,source,starterKey){
     location.hash='item/'+(i?.id||id);notice('Saved.');
   });
 }
-function startConversation(){
+function startConversation(linkedQuestion=''){
   const fields=input('contact','Who contacted you?','','text',true,180)+input('title','What was it about?','','text',true)+
-    area('incomingNote','What did they say or ask?','',1500,true)+select('reach','Reach',{local:'Local',national:'National'},'local')+input('due','When do you want to follow up?','','date');
+    area('incomingNote','What did they say or ask?','',1500,true)+select('reach','Reach',{local:'Local',national:'National'},'local')+input('due','When do you want to follow up?','','date')+
+    select('replyScope','Permission recorded from the sender',replyScopes,'clarify')+
+    input('contactUrl','Preferred reply page (optional)','','url',false,1200)+questionField(linkedQuestion);
   form('Start a conversation','Record an incoming message in your own words. Add a follow-up date if you owe someone an answer.',fields,'Save incoming conversation',async data=>{
     const id=await save('save',{...data,kind:'follow-up',body:'',status:'open'});location.hash='item/'+id;notice('Incoming message recorded.');
   });
@@ -172,6 +186,7 @@ function brief(i){
 }
 
 function focusBuilder(){
+  $('#inline-builder').hidden=false;
   $('#inline-fields h3')?.focus({preventScroll:true});
   $('#inline-builder')?.scrollIntoView({block:'start'});
 }
@@ -227,6 +242,8 @@ function render(){
     };
     context.querySelector('select').onchange=set;set();
   }
+  if(view==='questions'){if(desk.delegate && desk.write)questionForm();else host.remove();return;}
+  if(view==='item'&&i.question){host.hidden=true;return;}
   if(view==='item'){existingBuilder(i,nextAction(i));return;}
   if(view==='review'&&waiting.length){
     if(desk.review)picker('Submitted draft',waiting,nextAction);
@@ -264,11 +281,124 @@ function render(){
 }
 
 
+
+const onDemandReports = new Map();
+function questionField(value=''){
+  const questions = desk.items.filter(item=>item.question);
+  return questions.length?select('questionId','Connect to a question',Object.fromEntries([['','No linked question'],...questions.map(item=>[item.id,item.title])]),value):'';
+}
+function iconButton(name,label,action,id=''){
+  return '<button type="button" class="button secondary action-button" data-action="'+action+'" data-id="'+e(id)+'">'+actionIcon(name)+e(label)+'</button>';
+}
+function questionForm(item){
+  const q = item?.question ?? {};
+  const fields = input('title','What question needs an answer?',item?.title,'text',true)+
+    select('reach','Reach',{local:'Local',national:'National'},item?.reach??'local')+
+    area('body','What you know, and why this matters',item?.body??'')+
+    area('nextStep','What should a teammate bring back?',q.nextStep??'',600,true)+
+    area('decision','What decision stays with you or the group?',q.decision??'',600)+
+    input('topic','Public search terms, separated by commas',q.topic??'')+
+    select('days','Report window',windows,q.days?.toString()??'30')+
+    input('due','Next check-in',item?.due??'','date')+
+    select('status','Question',{open:'Open',done:'Closed'},item?.status??'open')+
+    '<label class="field full"><span><input type="checkbox" name="watch" value="yes" '+(q.watch?'checked':'')+'> Refresh the research report daily for this open question</span></label>'+
+    '<details class="field full"><summary>Worked example · Island transport</summary><p>What would make the last ferry connection workable for residents who finish late? I know the transfer can be tight. We need to check the timetable and hear which missed connections people actually experience.</p><p>Ask a teammate to bring back the current timetable, the responsible operator and one answerable question. Keep any commitment to speak for residents or share their accounts with the group for a decision.</p><p>Search terms could be “ferry, Stradbroke Island, public transport”. Record the source and date when someone answers. Ask the people who raised it whether the answer addresses their problem.</p></details>';
+  form(item?'Edit the question':'Capture what you know',
+    'Give the next person enough context to act. Shared notes are visible to your 001 circle.',
+    fields,'Save question',async data=>{
+      const {topic,days,watch,nextStep,decision,...record} = data;
+      const id = await save('save',{
+        ...record, kind:'research', question:{topic,days:Number(days),watch:watch==='yes',nextStep,decision},
+        ...(item?{itemId:item.id,version:item.version}:{})
+      });
+      location.hash='item/'+(item?.id??id);notice('Question saved.');
+    });
+}
+function currentReport(item){
+  const valid = report => report?.topic===item.question.topic && report.days===item.question.days;
+  const latest = onDemandReports.get(item.id);
+  const scheduled = desk.reports?.[item.id];
+  return valid(latest) && (!valid(scheduled) || latest.checkedAt>=scheduled.checkedAt) ? latest : valid(scheduled) ? scheduled : null;
+}
+function questionPanel(item){
+  const question=item.question, report=currentReport(item);
+  const linked = desk.items.filter(row=>row.questionId===item.id);
+  const checked = (item.history??[]).flatMap(event=>event.evidence?[event.evidence]:[]);
+  const appearances = new Map(checked.filter(entry=>entry.type==='Appearance' &&
+    Date.parse(entry.day)>=Date.now()-question.days*86_400_000 && Date.parse(entry.day)<=Date.now()
+  ).map(entry=>[entry.person.toLowerCase()+'|'+entry.url,entry]));
+  const appearanceList = [...appearances.values()].sort((a,b)=>b.day.localeCompare(a.day)).map(entry=>
+    '<li>'+e(entry.person)+' · '+e(entry.role)+' · '+e(entry.day)+' · <a href="'+e(entry.url)+'" target="_blank" rel="noopener noreferrer">'+e(entry.programme)+'</a></li>').join('');
+  const controls = desk.write ? iconButton('incoming','Log incoming contact','question-incoming',item.id)+
+    iconButton('handover','Draft a follow-up','question-outreach',item.id)+
+    (question.topic?iconButton('search','Search public feeds','research-now',item.id)+iconButton('search','Find more podcasts','research-shows',item.id):'')+
+    iconButton('evidence','Add checked evidence','add-evidence',item.id) : '';
+  const handover = (desk.delegate && desk.write?iconButton('question','Edit question','question-edit',item.id):'')+
+    (desk.delegate && desk.helpers.length ? iconButton('handover','Assign teammate','assign',item.id) : '');
+  return '<section class="panel"><h3>'+actionIcon('handover')+'Team handover</h3>'+
+    '<p class="item-text">'+e(question.nextStep)+'</p><p><strong>Responsible</strong> · '+e(item.assigneeName||'Available to take on')+'</p>'+
+    (question.decision?'<p class="item-text"><strong>Decision retained</strong> · '+e(question.decision)+'</p>':'')+
+    (item.due?'<p>Next check-in '+e(item.due)+'</p>':'')+
+    '<div class="actions">'+handover+
+    (desk.write && item.status==='open' && (!item.assigneeId||item.assigneeId===state.actor.id)?button(item.assigneeId?'Release this question':'Take this question on','claim',item.id):'')+
+    '</div></section><section class="panel"><h3>'+actionIcon('incoming')+'Conversation and evidence</h3>'+
+    (linked.length?'<ul>'+linked.map(row=>'<li>'+itemLink(row)+' · '+e(kinds[row.kind])+'</li>').join('')+'</ul>':'<p>Incoming requests and outgoing drafts connected to this question appear here.</p>')+
+    '<div class="actions">'+controls+'</div>'+
+    (desk.write && question.topic?'<p class="small">Find more podcasts sends the public keywords to Apple Podcasts.</p>':'')+'</section>'+
+    '<section class="panel" id="question-report" aria-live="polite">'+
+    (report?reportView(report,desk.write,e):'<h3>'+actionIcon('report')+'Research report</h3><p>'+e(question.topic?'Run the search to see source links and feed coverage.':'Add public search terms to start collecting leads.')+'</p>')+
+    (question.watch && item.status==='open'?'<p class="small">Daily watch · 6:30 am Brisbane time</p>':'')+'</section><div id="question-shows" aria-live="polite"></div>'+
+    '<section class="panel"><h3>'+actionIcon('evidence')+'Checked appearances · '+e(windows[question.days])+'</h3>'+
+    (appearanceList?'<ul class="research-results">'+appearanceList+'</ul>':'<p>Appearances checked by your team will appear here.</p>')+'</section>';
+}
+function evidenceForm(item,finding){
+  const types=Object.fromEntries(['Appearance','Crossover','Answer or correction','Background'].map(type=>[type,type]));
+  const fields=select('type','What did you confirm?',types,'Background')+
+    input('day','Date of appearance or publication',finding?.day??'','date',true)+
+    input('programme','Programme or publisher',finding?.publisher??'','text',true,180)+
+    input('url','Original link',finding?.url??'','url',true,1200)+
+    input('person','Who took part?','','text',false,140)+
+    input('role','Their office or role on that date','','text',false,180)+
+    input('roleSource','Source for the role on that date','','url',false,1200)+
+    area('note','Timestamp, what you confirmed and what remains open','',1500,true);
+  form('Add checked evidence','For appearances, verify who actually spoke and link a public record for their office or role on that date.',fields,'Save checked evidence',async data=>{
+    await save('step',{action:'evidence',itemId:item.id,version:item.version,...data});notice('Evidence added to the question.');
+  });
+}
+
+
 document.addEventListener('click',async ev=>{
   if(ev.target.closest('#desks a,.workspace-brand'))drawer(false,false);
   const b=ev.target.closest('[data-action]');if(!b||!desk)return;const {action,id}=b.dataset;
-  const i=desk.items.find(row=>row.id===id);
+  const i=desk.items.find(row=>row.id===(action==='review-finding'?itemId:id));
   try{
+    if(['research-now','research-shows'].includes(action) && i?.question){
+      const target=$(action==='research-now'?'#question-report':'#question-shows');
+      const topic=i.question.topic,days=i.question.days;
+      b.disabled=true;
+      target.querySelector('[role=status]')?.remove();
+      target.insertAdjacentHTML('afterbegin','<p role="status">Checking public sources…</p>');
+      try {
+        const result=await json('/api/001/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,days,directory:action==='research-shows'})});
+        if(action==='research-shows')target.innerHTML=showsView(result.shows,e);
+        else {
+          onDemandReports.set(i.id,result);
+          target.innerHTML=reportView(result,desk.write,e);
+        }
+        if(target.isConnected)target.scrollIntoView({block:'nearest'});
+      } catch(err) {
+        target.querySelector('[role=status]').textContent=err.message;
+      }
+      return;
+    }
+    if(i?.question && ['question-edit','question-incoming','question-outreach','add-evidence','review-finding'].includes(action)){
+      builderItem=i;builderKey=action+'-'+id;chosenSource=null;
+      if(action==='question-edit')questionForm(i);
+      if(action==='question-incoming')startConversation(i.id);
+      if(action==='question-outreach')editor(null,'follow-up',null,'contact',i.id);
+      if(action==='add-evidence'||action==='review-finding')evidenceForm(i,action==='review-finding'?currentReport(i)?.findings[Number(id)]:null);
+      focusBuilder();return;
+    }
     if(action==='new-outreach'||action==='new-content'){
       if(!desk.write)return;
       if(!$('#inline-fields'))return;

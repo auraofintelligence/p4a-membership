@@ -433,3 +433,11 @@ The original Redlands stylesheet is prepared alongside the private source direct
 ### Inline starters in 001
 
 Each editable desk opens with a suggested first action. Source and media selections carry the source and contact route into the draft. Optional routing fields expand on demand. The review desk uses the current submitted copy, the conversation desk records the user's actual incoming message, and helper briefs stay attached to the selected item. Edits to a starter are held in the open tab until explicitly saved. An actual reply can start a new conversation directly, with its note and work item saved in one command.
+
+### Questions, handovers and public research in 001
+
+A Questions entry keeps the owner's account, the result a teammate should bring back, the decision retained by the owner or group and a check-in date. A contributor with delegation authority creates or edits the question brief. Existing scoped claims and assignments govern who takes the next action. Incoming messages and outgoing drafts can link back to it. The recorder chooses the sender's recorded permission. The signed-in circle handles intake manually.
+
+The question can run a 30, 90 or 365 day keyword check of the dated entries available from ABC News Politics, Democracy Sausage and Hello Sport. An open question can opt into a daily report at 6:30 am Brisbane time. The collector reads fixed public feeds, matches keywords within 001 and reports coverage. Find more podcasts sends the explicit public keywords to Apple Podcasts when requested. A human can record an appearance, crossover, answer or correction with the original public source. An appearance needs the role as of that date and a source for it. Outreach uses its existing review and dispatch record.
+
+ImageGen created the six action sprites for capturing a question, handing over, receiving contact, searching, checking evidence and reading a report. Each sprite has a visible text label.

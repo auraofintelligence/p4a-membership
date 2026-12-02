@@ -77,6 +77,22 @@ test('001 authorises reads, edits, replay and handover against the current grant
   assert.equal(state.centre001Items.filter(row=>row.id==='work-'+incoming.id).length,1);
   assert.equal(state.centre001Items.at(-1).history[0].event,'Incoming conversation note');
   assert.equal(state.centre001Items[0].history.filter(h=>h.approvedDraft).at(-1).approvedDraft.body,'Revised copy');
+  const question=cmd('centre001.save',{...content,kind:'research',question:{
+    topic:'ferry',days:30,watch:true,nextStep:'Check the ferry connection',decision:'Group reviews any public response'
+  }});
+  assert.equal((await send(member,question)).status,403);
+  assert.equal((await send(owner,question)).status,200);
+  const questionId='work-'+question.id;
+  const linked=cmd('centre001.save',{...content,kind:'follow-up',body:'',questionId,
+    incomingNote:'Can someone explain the service change?',replyScope:'reply'});
+  assert.equal((await send(member,linked)).status,200);
+  assert.equal(state.centre001Items.at(-1).questionId,questionId);
+  assert.equal(state.centre001Items.at(-1).history[0].replyScope,'reply');
+  const appearance={itemId:questionId,version:1,action:'evidence',type:'Appearance',day:'2026-12-01',
+    programme:'Local radio',person:'Fictional office holder',role:'Councillor',url:'https://example.org/episode',note:'The guest answered the timetable question.'};
+  assert.equal((await send(member,cmd('centre001.step',appearance))).status,400);
+  assert.equal((await send(member,cmd('centre001.step',{...appearance,roleSource:'https://example.org/appointments'}))).status,200);
+  assert.equal(state.centre001Items.find(row=>row.id===questionId).history.at(-1).evidence.role,'Councillor');
   state.accessControl.grants.find(g=>g.id===grant.id).status='revoked';
   assert.equal((await send(member,claim)).status,403);
   assert.equal((await projection(member)).centre001,undefined);

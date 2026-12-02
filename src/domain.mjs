@@ -118,7 +118,26 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
       };
       const incoming = data.incomingNote ? text(data.incomingNote,'Incoming conversation note',1500,true) : '';
       if(incoming && (data.itemId || content.kind!=='follow-up' || !content.contact)) fail('Start the conversation with its sender and an incoming note.');
+      const replyScope = incoming ? choose(data.replyScope ?? 'clarify',['clarify','reply','share'],'permission recorded') : '';
       const items = next.centre001Items ??= [];
+      if (Object.hasOwn(data,'questionId')) {
+        content.questionId = data.questionId ? find(items.filter(item => item.question), data.questionId, 'Linked question').id : '';
+        if (content.questionId && content.questionId === data.itemId) fail('Choose a different question.');
+      }
+      if (data.question) {
+        if (!actor.deskDelegate || content.kind !== 'research' || incoming) fail('Question briefs require 001 delegation access.',403);
+        const watch = bool(data.question.watch,'Daily watch');
+        const topic = text(data.question.topic ?? '', 'Public search terms', 140, watch);
+        content.question = { topic, watch, days:choose(data.question.days,[30,90,365],'search window'),
+          nextStep:text(data.question.nextStep,'Teammate’s next step',600,true),
+          decision:text(data.question.decision ?? '','Decision retained by you',600) };
+      }
+      const priorQuestion = items.find(item => item.id === data.itemId)?.question;
+      if (priorQuestion && content.kind !== 'research') fail('Keep this item in Questions.');
+      if (content.status === 'open' && (content.question ?? priorQuestion)?.watch &&
+          items.filter(item => item.id !== data.itemId && item.status === 'open' && item.question?.watch).length >= 4) {
+        fail('Pause one of the four daily watches before adding another.',409);
+      }
       if (data.itemId) {
         const item = find(items, data.itemId, 'Work item');
         if (item.version !== data.version) fail('This item has changed. Reopen the current version before editing.', 409);
@@ -130,7 +149,7 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
           requireOrganiser(actor);
           next.groups.push({ id: 'localcms001', name: 'P4A Command Centre 001', place: 'Australia', level: 'Working circle', description: 'Local and national civic work.', memberIds: [actor.id], public: false });
         }
-        items.push({ ...content, id: 'work-'+command.id, version: 1, phase:'draft', authorId:actor.id, history:incoming ? [{at,by:actor.name,byId:actor.id,event:'Incoming conversation note',note:incoming}] : [{at,by:actor.name,event:'Draft created',note:content.helper}], createdAt: at, updatedAt: at, updatedBy: actor.name, assigneeId: '', assigneeName: '' });
+        items.push({ ...content, id: 'work-'+command.id, version: 1, phase:'draft', authorId:actor.id, history:incoming ? [{at,by:actor.name,byId:actor.id,event:'Incoming conversation note',note:incoming,replyScope}] : [{at,by:actor.name,event:'Draft created',note:content.helper}], createdAt: at, updatedAt: at, updatedBy: actor.name, assigneeId: '', assigneeName: '' });
       }
       summary = 'Saved a command centre work item.'; break;
     }
@@ -151,9 +170,9 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
     case 'centre001.step': {
       const item=find(next.centre001Items ?? [],data.itemId,'Work item');
       if(item.version!==data.version) fail('This item has changed. Reopen it before continuing.',409);
-      const action=choose(data.action,['submit','return','approve','record','reply','assign','brief'],'workflow action');
+      const action=choose(data.action,['submit','return','approve','record','reply','assign','brief','evidence'],'workflow action');
       const phase=item.phase || 'draft';
-      const note=text(data.note ?? '', 'Note', 1500, ['return','record','reply','brief'].includes(action));
+      const note=text(data.note ?? '', 'Note', 1500, ['return','record','reply','brief','evidence'].includes(action));
       const event={at,by:actor.name,byId:actor.id,note};
       if(['submit','record','brief'].includes(action) && item.assigneeId && item.assigneeId!==actor.id && !actor.deskDelegate) fail('This action belongs to the assigned helper.',403);
       if(action==='submit'){
@@ -173,6 +192,18 @@ export function executeCommand(state, actor, command, now = new Date(), { mode }
         event.event='AI brief prepared for '+text(data.helper,'Helper name',100,true);
       } else if(action==='reply'){
         event.event='Incoming conversation note';
+      } else if (action==='evidence') {
+        if (!item.question) fail('Open the question to add evidence.');
+        const url = safeURL(data.url);
+        if (!url) fail('Add an original public source.');
+        const type = choose(data.type,['Appearance','Crossover','Answer or correction','Background'],'evidence type');
+        const roleSource = safeURL(data.roleSource);
+        if (type === 'Appearance' && !roleSource) fail('Add a public source for the role on that date.');
+        event.event='Public evidence reviewed';
+        event.evidence = { type, url, roleSource, day:day(data.day),
+          person:text(data.person ?? '', 'Participant',140,type==='Appearance'),
+          role:text(data.role ?? '', 'Office or role on that date',180,type==='Appearance'),
+          programme:text(data.programme,'Programme or publisher',180,true) };
       } else {
         if(!actor.deskTarget) fail('Choose an authorised helper.',403);
         item.assigneeId=actor.deskTarget.id; item.assigneeName=actor.deskTarget.name;
