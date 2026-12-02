@@ -215,7 +215,10 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
         records.sort(newest).slice(0,3).map(row=>'<li>'+e(row.date)+' · '+e(row.person)+' · '+external(row.url,row.outlet)+'</li>').join('')+'</ul></details>':'')+
       '<div class="actions"><a class="button secondary" href="'+e(route(filter,{tab:'appearances',area:kind==='Topic'?area.key:'',
         scope:kind==='Place'?area.key:'',media:'',text:'',party:'',person:''}))+'">Explore evidence</a>'+
-      (write?'<a class="button secondary" href="#questions?area='+e(area.key)+'">Start a question</a>':'')+'</div></article>';
+      (write?'<a class="button secondary" href="#questions?area='+e(area.key)+'">Start a question</a>'+
+        '<a class="button secondary" href="#outreach?area='+e(area.key)+'">Prepare outreach</a>'+
+        '<a class="button secondary" href="#content?area='+e(area.key)+'">Draft an update</a>'+
+        '<a class="button secondary" href="#conversations?area='+e(area.key)+'&amp;new=1">Log incoming contact</a>':'')+'</div></article>';
     content='<h3>Topics and places</h3><p>Trace a public issue from an original appearance to a question your circle can investigate. '+
       'These counts describe records in this monitor during the selected window. A record can appear under several topics; the counts do not estimate audience reach.</p>'+
       '<p><strong>'+dated.length+' sourced appearances · '+dated.filter(row=>row.media==='New').length+' in new media</strong></p>'+

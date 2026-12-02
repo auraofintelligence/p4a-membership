@@ -1,5 +1,7 @@
 import {conversationStarter} from './media-baseline.mjs';
-import {areaQuestion} from './media-areas.mjs';
+import {areaQuestion,issueAreas,placeAreas} from './media-areas.mjs';
+import {workspaceSeed} from './workspace-context.mjs';
+import {workspaceQueues} from './workspace-queues.mjs';
 import {windows,actionIcon,reportView,showsView} from './question-research.mjs';
 import {starters,deskStarters} from './starters.mjs';
 import {sources} from './sources.mjs';
@@ -12,7 +14,9 @@ const desks={
 const replyScopes={clarify:'Confirm what may be shared',reply:'Reply to sender',share:'Sender permits an attributed summary'};
 const phases={draft:'Draft',review:'Awaiting review',approved:'Approved',recorded:'Action recorded'};
 const kinds={research:'Research note',draft:'Content draft','follow-up':'Outreach'};
-const sprite=id=>'<span aria-hidden="true" class="sprite s'+id+'"></span>';
+const workspaceSprite={2:0,3:1,4:2,5:3,8:4};
+const sprite=id=>'<span aria-hidden="true" class="'+(Object.hasOwn(workspaceSprite,id)?
+  'workspace-character w'+workspaceSprite[id]:'sprite s'+id)+'"></span>';
 const button=(label,action,id='',secondary=true)=>'<button type="button" class="button'+(secondary?' secondary':'')+'" data-action="'+action+'" data-id="'+e(id)+'">'+e(label)+'</button>';
 const link=(key,label=desks[key][0])=>'<a class="button secondary" href="#'+key+'">'+e(label)+'</a>';
 const itemLink=i=>'<a class="item-link" href="#item/'+encodeURIComponent(i.id)+'">'+e(i.title)+'</a>';
@@ -54,8 +58,13 @@ function journey(){
 }
 function overview(){
   const tiles=[['media-monitor','Explore people, topics and places through source trails'],['questions','Connect context, teammates and public research'],['outreach','Prepare a contact or follow-up'],['content','Write and revise material'],['conversations','Pick up a reply'],['review','Check work before it goes out'],['helpers','Hand work to a person or AI'],['national','Explore federal sources']];
-  const waiting=desk.items.filter(i=>phase(i)==='review');
-  return '<section class="dashboard-hero"><img src="/room001/point-lookout.jpg" alt="Main Beach from Point Lookout on Minjerribah"><p class="eyebrow">P4A · Local and national</p><h2>Your local<br>command centre.</h2><div class="actions hero-actions">'+link('outreach','Open outreach desk')+link('media','Browse media')+link('sources','Open source library')+'</div></section><p class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:View_of_Main_Beach_from_Point_Lookout_(North_Stradbroke_Island).JPG">Main Beach, Point Lookout</a> · S. Newrick · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped and overlaid.</p><div class="content">'+journey()+'<section class="command-actions"><div class="panel-head"><h2>Your workspace</h2></div><div class="command-grid">'+tiles.map(([key,copy])=>'<a class="command-action desk-link" href="#'+key+'">'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+'<span><strong>'+desks[key][0]+'</strong><small>'+copy+'</small></span><span class="command-arrow" aria-hidden="true">↗</span></a>').join('')+'</div></section><div class="panel-head"><h2>Pick up your work</h2>'+link('review',waiting.length+' awaiting review')+'</div>'+cards([...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,6),'Choose a source or start an outreach draft to begin.')+'</div>';
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const queue=workspaceQueues(desk.items,state.actor.id,desk,today);
+  return '<section class="dashboard-hero"><img src="/room001/point-lookout.jpg" alt="Main Beach from Point Lookout on Minjerribah"><p class="eyebrow">P4A · Local and national</p><h2>Your local<br>command centre.</h2><div class="actions hero-actions">'+link('outreach','Open outreach desk')+link('media','Browse media')+link('sources','Open source library')+'</div></section><p class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:View_of_Main_Beach_from_Point_Lookout_(North_Stradbroke_Island).JPG">Main Beach, Point Lookout</a> · S. Newrick · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped and overlaid.</p><div class="content">'+journey()+'<section class="command-actions"><div class="panel-head"><h2>Your workspace</h2></div><div class="command-grid">'+tiles.map(([key,copy])=>'<a class="command-action desk-link" href="#'+key+'">'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+'<span><strong>'+desks[key][0]+'</strong><small>'+copy+'</small></span><span class="command-arrow" aria-hidden="true">↗</span></a>').join('')+'</div></section>'+
+    '<section class="workspace-queue"><div class="panel-head"><div class="workspace-queue-heading"><span aria-hidden="true" class="workspace-character w5"></span><div><h2>Your turn</h2><p>'+queue.review.length+' reviews · '+queue.approved.length+' approved actions · '+queue.due.length+' follow-ups due</p></div></div>'+link('review','Open review queue')+'</div>'+cards(queue.decisions.slice(0,6),'No decision or follow-up needs you right now. Start with a topic or place, then assign the work or prepare a reviewed draft.')+'<div class="actions"><a class="button secondary" href="#media-monitor?tab=areas&period=365">Explore topics and places</a></div></section>'+
+    (queue.waitingReview.length?'<section class="workspace-queue"><div class="panel-head"><h2>Waiting for another reviewer · '+queue.waitingReview.length+'</h2></div><p>Another person with 001 review access must decide on these drafts.</p>'+cards(queue.waitingReview.slice(0,4),'')+'</section>':'')+
+    '<section class="workspace-queue"><div class="panel-head"><h2>With teammates · '+queue.delegated.length+'</h2>'+link('helpers','Open handovers')+'</div>'+cards(queue.delegated.slice(0,4),'Nothing is assigned to another contributor yet.')+'</section>'+
+    '<section class="workspace-queue"><div class="panel-head"><h2>Ready to claim or assign · '+queue.available.length+'</h2></div>'+cards(queue.available.slice(0,4),'No unassigned work.')+'</section></div>';
 }
 function libraryView(){
   const pool=library.filter(r=>view==='national'?r[1]==='national':view==='media'?r[0].startsWith('directory-'):true);
@@ -132,7 +141,12 @@ function renderPage(){
   $('#screen-title').textContent=desks[view]?.[0]||'Work item';document.title=$('#screen-title').textContent+' · P4A 001';
   $('#identity').textContent=state.actor.name+' · '+(desk.owner?'Workspace owner':desk.review?'Reviewer':desk.write?'Contributor':'Reader');$('#identity').classList.add('connected');$('#quick').hidden=!desk.write;
   if(['national','media','sources'].includes(view))return libraryView();
-  if(view==='overview'){main.innerHTML=overview();return;}
+  if(view==='overview'){
+    main.innerHTML=overview();
+    const content=main.querySelector('.content');
+    content.prepend(content.querySelector('.workspace-queue'));
+    return;
+  }
   if(view==='media-monitor'){showMediaMonitor();return;}
   if(view==='questions'){
     main.innerHTML='<div class="content">'+title(view)+cards(desk.items.filter(item=>item.question),'Saved questions will appear here.')+'</div>';
@@ -151,7 +165,7 @@ let builderKey='',builderItem=null,chosenSource=null;
 function form(title,copy,fields,confirm,handler){
   const host=$('#inline-fields');
   if(!host)return;
-  const key=JSON.stringify([view,builderItem?.id||itemId,builderItem?.version,chosenSource?.[0],builderKey,title]);
+  const key=JSON.stringify([view,builderItem?.id||itemId,builderItem?.version,chosenSource?.[0],builderKey,title,location.hash.split('?')[1]||'']);
   host.innerHTML='<form class="desk-builder"><h3 tabindex="-1">'+e(title)+'</h3><p>'+e(copy)+'</p><div class="form-grid">'+fields+'</div><p data-error role="alert"></p><div class="actions"><button type="submit" class="button">'+e(confirm)+'</button></div></form>';
   const f=host.querySelector('form');
   for(const [name,value] of Object.entries(drafts.get(key)||{})){
@@ -172,29 +186,41 @@ function form(title,copy,fields,confirm,handler){
 function editor(i,kind,source,starterKey,linkedQuestion=''){
   const suggestion=starters[starterKey]||starters[kind==='draft'?'update':kind==='research'?'verify':'contact'];
   const record=i||{};
-  const seedTitle=source?source[2]+' · '+suggestion.label:suggestion.title;
-  const body=record.body || (record.history?.some(entry=>entry.event==='Incoming conversation note')?'Thank you for getting in touch. I’d like to clarify [one question] before agreeing the next step.':suggestion.body);
+  const areaKey=new URLSearchParams(location.hash.split('?')[1]||'').get('area')||(['outreach','content'].includes(view)?'local':'');
+  const linked=desk.items.find(item=>item.id===linkedQuestion&&item.question);
+  const contextual=!i&&kind!=='research'?workspaceSeed({areaKey,kind,question:linked}):null;
+  const effectiveSource=source||(contextual?.sourceUrl?['area-'+(areaKey||linkedQuestion),contextual.reach,contextual.sourceLabel,
+    'Public starting source',contextual.sourceUrl]:null);
+  const seedTitle=contextual?.title||(effectiveSource?effectiveSource[2]+' · '+suggestion.label:suggestion.title);
+  const body=record.body || (record.history?.some(entry=>entry.event==='Incoming conversation note')?
+    'Thank you for getting in touch. I’d like to clarify [one question] before agreeing the next step.':contextual?.body||suggestion.body);
   const fields=input('title','Subject',record.title??seedTitle,'text',true)+
-    input('contact','Recipient or publishing channel',record.contact??(kind!=='research'?source?.[2]:'')??'','text',false,180)+
+    input('contact','Recipient or publishing channel',record.contact??(contextual?'':kind!=='research'?source?.[2]:'')??'','text',false,180)+
     area('body',kind==='research'?'Research notes':'Editable draft',body)+
     questionField(record.questionId??linkedQuestion)+
-    (source?'<p class="field full">Source: <a href="'+e(source[4])+'" target="_blank" rel="noopener noreferrer">'+e(source[2])+' ↗</a></p>':'')+
+    (effectiveSource?'<p class="field full">Starting source: <a href="'+e(effectiveSource[4])+'" target="_blank" rel="noopener noreferrer">'+e(effectiveSource[2])+' ↗</a></p>':'')+
     '<details class="field full builder-details"><summary>Source, place &amp; follow-up</summary><div class="form-grid">'+
-    select('kind','Desk',kinds,record.kind||kind)+select('reach','Reach',{local:'Local',national:'National'},record.reach||source?.[1]||(view==='national'?'national':'local'))+
-    input('source','Source link',record.source??source?.[4]??'','url',false,1200)+input('contactUrl','Public contact route',record.contactUrl??source?.[6]??'','url',false,1200)+
+    select('kind','Desk',kinds,record.kind||kind)+select('reach','Reach',{local:'Local',national:'National'},record.reach||contextual?.reach||effectiveSource?.[1]||(view==='national'?'national':'local'))+
+    input('source','Source link',record.source??effectiveSource?.[4]??'','url',false,1200)+input('contactUrl','Public contact route',record.contactUrl??effectiveSource?.[6]??'','url',false,1200)+
     input('place','Place or electorate',record.place||'')+input('due','Follow-up date',record.due||'','date')+
     input('helper','AI helper used',record.helper||'','text',false,100)+select('status','Work item',{open:'Open',done:'Closed'},record.status||'open')+'</div></details>';
-  form(i?'Edit draft':suggestion.label,i?'Saving edits returns this item to draft.':'Adapt the suggested wording before sharing it with anyone.',fields,i?'Save changes':kind==='research'?'Save research note':'Save draft',async data=>{
+  form(i?'Edit draft':suggestion.label,i?'Saving edits returns this item to draft.':contextual?
+    'This public source is a starting point. Check the details and choose the actual recipient or channel before requesting review.':'Adapt the suggested wording before sharing it with anyone.',
+    fields,i?'Save changes':kind==='research'?'Save research note':'Save draft',async data=>{
     const id=await save('save',i?{...data,itemId:i.id,version:i.version}:data);
     location.hash='item/'+(i?.id||id);notice('Saved.');
   });
 }
 function startConversation(linkedQuestion=''){
-  const fields=input('contact','Who contacted you?','','text',true,180)+input('title','What was it about?','','text',true)+
-    area('incomingNote','What did they say or ask?','',1500,true)+select('reach','Reach',{local:'Local',national:'National'},'local')+input('due','When do you want to follow up?','','date')+
+  const areaKey=new URLSearchParams(location.hash.split('?')[1]||'').get('area')||'';
+  const linked=desk.items.find(item=>item.id===linkedQuestion&&item.question);
+  const contextual=workspaceSeed({areaKey,kind:'incoming',question:linked});
+  const fields=input('contact','Who contacted you?','','text',true,180)+input('title','What was it about?',contextual?.title||'','text',true)+
+    area('incomingNote','What did they say or ask?','',1500,true)+select('reach','Reach',{local:'Local',national:'National'},contextual?.reach||'local')+input('due','When do you want to follow up?','','date')+
     select('replyScope','Permission recorded from the sender',replyScopes,'clarify')+
-    input('contactUrl','Preferred reply page (optional)','','url',false,1200)+questionField(linkedQuestion);
-  form('Start a conversation','Record an incoming message in your own words. Add a follow-up date if you owe someone an answer.',fields,'Save incoming conversation',async data=>{
+    input('contactUrl','Preferred reply page (optional)','','url',false,1200)+
+    (contextual?.sourceUrl?input('source','Starting public source',contextual.sourceUrl,'url',false,1200):'')+questionField(linkedQuestion);
+  form('Start a conversation','Record the sender’s actual words in your own summary. Check what they permit you to share and add a follow-up date when you owe an answer.',fields,'Save incoming conversation',async data=>{
     const id=await save('save',{...data,kind:'follow-up',body:'',status:'open'});location.hash='item/'+id;notice('Incoming message recorded.');
   });
 }
@@ -260,10 +286,19 @@ function render(){
   if(view==='item'&&!i)return;
   if(!desk.write && !(desk.review&&['item','review','overview'].includes(view)))return;
   const host=document.createElement('section');host.id='inline-builder';host.className='panel inline-builder';
-  host.innerHTML='<div data-builder-context></div><div data-suggestions class="builder-suggestions"></div><div id="inline-fields"></div>';
-  const anchor=view==='overview'?content.querySelector('.journey'):view==='item'?content.querySelector('article'):content.querySelector('.route-heading');
+  host.innerHTML='<div data-workflow-guide></div><div data-builder-context></div><div data-suggestions class="builder-suggestions"></div><div id="inline-fields"></div>';
+  const anchor=view==='overview'?content.querySelector('.workspace-queue'):view==='item'?content.querySelector('article'):content.querySelector('.route-heading');
   if(anchor)anchor.after(host);else content.prepend(host);
   const context=host.querySelector('[data-builder-context]'),suggestions=host.querySelector('[data-suggestions]');
+  const guides={
+    outreach:['Check a public source','Name the real recipient','Request human review before contact'],
+    content:['Check the source and local effect','Draft the exact words','Request human review before publishing'],
+    conversations:['Record what was received','Check permission to share','Name a follow-up owner and date'],
+    review:['Read the exact saved draft','Approve or request changes','Edits return the copy to draft'],
+    helpers:['Choose one saved item','Assign a current contributor or prepare an AI brief','Bring the result back for human review']
+  };
+  if(guides[view])host.querySelector('[data-workflow-guide]').innerHTML='<div class="desk-path" aria-label="Steps in this desk">'+
+    guides[view].map((step,index)=>'<span><b>'+e(index+1)+'</b>'+e(step)+'</span>').join('')+'</div>';
   const recent=[...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
   const open=recent.filter(row=>row.status!=='done');
   const waiting=recent.filter(row=>phase(row)==='review');
@@ -287,6 +322,9 @@ function render(){
     return;
   }
   if(view==='conversations'&&desk.write){
+    if(new URLSearchParams(location.hash.split('?')[1]||'').get('new')==='1'){
+      builderKey='new-thread';startConversation();return;
+    }
     const threads=recent.filter(row=>row.kind==='follow-up'||row.history?.some(h=>h.event==='Incoming conversation note'));
     if(threads.length){
       picker('Add a reply to',threads,()=>'reply');
@@ -301,9 +339,22 @@ function render(){
   if(view==='review'){
     const candidates=open.filter(row=>phase(row)==='draft'&&desk.write&&(!row.assigneeId||row.assigneeId===state.actor.id||desk.delegate));
     if(candidates.length){picker('Nothing queued. Prepare an existing draft',candidates,nextAction);return;}
-    context.innerHTML='<p>No drafts are awaiting review. A contributor can prepare a draft and request review from the saved item.</p>';
+    context.innerHTML='<p>No drafts are awaiting review. Prepare a sourced draft in Outreach or Content, then request review from its saved item.</p>'+
+      '<div class="actions">'+link('outreach','Prepare outreach')+link('content','Draft an update')+'</div>';
+    return;
   }
   if(!desk.write){if(view!=='review')host.remove();return;}
+  if(['outreach','content'].includes(view)){
+    const selected=new URLSearchParams(location.hash.split('?')[1]||'').get('area')||'local';
+    context.innerHTML=select('areaContext','Start from a topic or place',Object.fromEntries(
+      [...placeAreas,...issueAreas].map(area=>[area.key,area.title])),selected);
+    context.querySelector('select').onchange=event=>{location.hash=view+'?area='+encodeURIComponent(event.target.value);};
+  }
+  if(view==='helpers'&&!open.some(row=>!row.assigneeId||row.assigneeId===state.actor.id||desk.delegate)){
+    context.innerHTML='<p>There is no open item to hand over. Start with a sourced question or draft, then return here to assign one clear outcome.</p>'+
+      '<div class="actions"><a class="button secondary" href="#media-monitor?tab=areas&period=365">Explore topics and places</a>'+link('questions','Capture a question')+'</div>';
+    return;
+  }
   if(view==='overview'){
     const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const due=open.filter(row=>(!row.assigneeId||row.assigneeId===state.actor.id)&&row.due&&row.due<=today).sort((a,b)=>a.due.localeCompare(b.due))[0];

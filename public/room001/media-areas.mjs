@@ -63,12 +63,13 @@ export const placeAreas=[
 
 export const scopeOf=value=>/^local$/i.test(value||'')?'local':/^state\s*\/\s*territory$/i.test(value||'')?'state':
   /^federal$/i.test(value||'')?'federal':/^international$/i.test(value||'')?'international':'';
+export const getArea=key=>issueAreas.find(item=>item.key===key)||placeAreas.find(item=>item.key===key)||null;
 export const matchesIssue=(key,row)=>{
   const area=issueAreas.find(item=>item.key===key);
   return Boolean(area&&area.pattern.test([row.topic,row.title].filter(Boolean).join(' ')));
 };
 export function areaQuestion(key){
-  const area=issueAreas.find(item=>item.key===key)||placeAreas.find(item=>item.key===key);
+  const area=getArea(key);
   if(!area)return null;
   return {title:area.question,
     body:'Why this matters in our place:\n[Add what people have experienced.]\n\nStarting public source:\n'+
