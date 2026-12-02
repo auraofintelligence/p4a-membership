@@ -1,4 +1,5 @@
 import {conversationStarter} from './media-baseline.mjs';
+import {areaQuestion} from './media-areas.mjs';
 import {windows,actionIcon,reportView,showsView} from './question-research.mjs';
 import {starters,deskStarters} from './starters.mjs';
 import {sources} from './sources.mjs';
@@ -52,7 +53,7 @@ function journey(){
   return '<section class="journey"><h2>Outreach flow</h2><ol>'+steps.map(([key,label])=>'<li><a href="#'+key+'">'+sprite(desks[key][1])+e(label)+'</a></li>').join('')+'</ol></section>';
 }
 function overview(){
-  const tiles=[['media-monitor','See who spoke where and follow crossovers'],['questions','Connect context, teammates and public research'],['outreach','Prepare a contact or follow-up'],['content','Write and revise material'],['conversations','Pick up a reply'],['review','Check work before it goes out'],['helpers','Hand work to a person or AI'],['national','Explore federal sources']];
+  const tiles=[['media-monitor','Explore people, topics and places through source trails'],['questions','Connect context, teammates and public research'],['outreach','Prepare a contact or follow-up'],['content','Write and revise material'],['conversations','Pick up a reply'],['review','Check work before it goes out'],['helpers','Hand work to a person or AI'],['national','Explore federal sources']];
   const waiting=desk.items.filter(i=>phase(i)==='review');
   return '<section class="dashboard-hero"><img src="/room001/point-lookout.jpg" alt="Main Beach from Point Lookout on Minjerribah"><p class="eyebrow">P4A · Local and national</p><h2>Your local<br>command centre.</h2><div class="actions hero-actions">'+link('outreach','Open outreach desk')+link('media','Browse media')+link('sources','Open source library')+'</div></section><p class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:View_of_Main_Beach_from_Point_Lookout_(North_Stradbroke_Island).JPG">Main Beach, Point Lookout</a> · S. Newrick · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped and overlaid.</p><div class="content">'+journey()+'<section class="command-actions"><div class="panel-head"><h2>Your workspace</h2></div><div class="command-grid">'+tiles.map(([key,copy])=>'<a class="command-action desk-link" href="#'+key+'">'+(key==='questions'?actionIcon('question'):sprite(desks[key][1]))+'<span><strong>'+desks[key][0]+'</strong><small>'+copy+'</small></span><span class="command-arrow" aria-hidden="true">↗</span></a>').join('')+'</div></section><div class="panel-head"><h2>Pick up your work</h2>'+link('review',waiting.length+' awaiting review')+'</div>'+cards([...desk.items].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,6),'Choose a source or start an outreach draft to begin.')+'</div>';
 }
@@ -277,7 +278,7 @@ function render(){
     };
     context.querySelector('select').onchange=set;set();
   }
-  if(view==='questions'){if(desk.delegate && desk.write){const id=new URLSearchParams(location.hash.split('?')[1]).get('trail');builderKey=id||'';questionForm(null,conversationStarter(id));}else host.remove();return;}
+  if(view==='questions'){if(desk.delegate && desk.write){const params=new URLSearchParams(location.hash.split('?')[1]);const id=params.get('trail');const area=params.get('area');builderKey=id||area||'';questionForm(null,areaQuestion(area)||conversationStarter(id));}else host.remove();return;}
   if(view==='item'&&i.question){host.hidden=true;return;}
   if(view==='item'){existingBuilder(i,nextAction(i));return;}
   if(view==='review'&&waiting.length){

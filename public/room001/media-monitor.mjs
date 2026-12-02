@@ -11,6 +11,7 @@ import {serviceMinisters} from './media-ministers-services.mjs';
 import {addedCrossovers,specialWatch,watchedAppearances} from './media-watch.mjs';
 import {decemberWeek} from './media-week.mjs';
 import {audienceEvidence,xyzSources} from './media-xyz.mjs';
+import {issueAreas,placeAreas,matchesIssue,scopeOf} from './media-areas.mjs';
 
 const zoneDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'});
 const periods={30:'Month · 30 days',90:'Quarter · 90 days',365:'Year · 365 days'};
@@ -22,7 +23,7 @@ const rows=[...archiveAppearances,...baseline.appearances,...coalitionAppearance
     ({date,person,role,jurisdiction,media,outlet,host,topic,url,roleSource,party:party??parties.find(label=>role.includes(label))??
       (federalMinistry.some(member=>member.name===person)?'Labor':'')}));
 const episodes=[...baseline.crossovers,...addedCrossovers].map(([date,title,type,note,url,related])=>({date,title,type,note,url,related}));
-const tabs={week:'This week in politics',xyz:'XYZ media map',appearances:'Who spoke to whom',portfolios:'Federal portfolios',crossovers:'Podcast crossovers',
+const tabs={week:'This week in politics',xyz:'XYZ media map',areas:'Topics and places',appearances:'Who spoke to whom',portfolios:'Federal portfolios',crossovers:'Podcast crossovers',
   discovery:'Discover sources',trails:'The next great conversation'};
 const ministryUrl='https://www.pm.gov.au/your-ministry';
 const responsibilitiesUrl='https://www.pmc.gov.au/resources/ministerial-offices-departments-state-and-guide-responsibilities-6-november-2026';
@@ -70,6 +71,7 @@ function portfolioIcons(offices){
     return [{title,sheet:rule[1],index:rule[2]}];
   });
 }
+const areaIcon=(index,label,e)=>'<span class="area-character i'+index+'" role="img" aria-label="Illustrated '+e(label)+' character"></span>';
 const personKey=value=>value.toLowerCase().replaceAll('’',"'").trim();
 const samePerson=(row,person)=>personKey(row.person).split(' and ').includes(personKey(person));
 const appearanceKey=row=>personKey(row.person)+' '+row.url;
@@ -115,12 +117,14 @@ const params=()=>{
   const asOf=date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) ? date : zoneDate.format(new Date());
   return {asOf,period:Object.hasOwn(periods,data.get('period'))?data.get('period'):'30',
     tab:Object.hasOwn(tabs,data.get('tab'))?data.get('tab'):'xyz',media:data.get('media')??'',
-    text:data.get('q')??'',party:data.get('party')??'',person:data.get('person')??'',page};
+    text:data.get('q')??'',party:data.get('party')??'',person:data.get('person')??'',
+    area:data.get('area')??'',scope:data.get('scope')??'',page};
 };
 function route(current,updates) {
   const next={...current,page:1,...updates};
   return '#media-monitor?'+new URLSearchParams({tab:next.tab,period:next.period,asof:next.asOf,
-    ...Object.fromEntries(Object.entries({media:next.media,q:next.text,party:next.party,person:next.person,page:next.page===1?'':next.page}).filter(([,value])=>value))});
+    ...Object.fromEntries(Object.entries({media:next.media,q:next.text,party:next.party,person:next.person,
+      area:next.area,scope:next.scope,page:next.page===1?'':next.page}).filter(([,value])=>value))});
 }
 
 export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
@@ -150,23 +154,27 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
   const sourceReport=(report?.coverage??[]).map(row=>'<li>'+e(row.label)+' · '+e(row.count)+(row.total?' / '+e(row.total):'')+' '+e(row.unit)+(row.available===false?' · unavailable':'')+'</li>').join('');
   const status=hasReview?'Last discovery run '+zoneDate.format(new Date(report.checkedAt)):'December baseline available.';
   const options=Object.entries(periods).map(([value,label])=>'<option value="'+value+'" '+(filter.period===value?'selected':'')+'>'+label+'</option>').join('');
-  const nav=Object.entries(tabs).map(([tab,name])=>'<a class="button secondary" href="'+e(route(filter,{tab,media:'',text:'',party:'',person:''}))+'" '+(filter.tab===tab?'aria-current="page"':'')+'>'+name+'</a>').join('');
+  const nav=Object.entries(tabs).map(([tab,name])=>'<a class="button secondary" href="'+e(route(filter,{tab,media:'',text:'',party:'',person:'',area:'',scope:'',
+    ...(tab==='areas'?{period:'365'}:{})}))+'" '+(filter.tab===tab?'aria-current="page"':'')+'>'+name+'</a>').join('');
   const choices=(values,selected)=>values.map(([value,label])=>'<option value="'+e(value)+'" '+(value===selected?'selected':'')+'>'+e(label)+'</option>').join('');
-  const filters=['appearances','crossovers','portfolios','xyz'].includes(filter.tab)?
+  const filters=['appearances','crossovers','portfolios','xyz','areas'].includes(filter.tab)?
     '<div class="actions monitor-tabs" aria-label="Lookback window">'+Object.entries(periods).map(([period,label])=>
       '<a class="button secondary" href="'+e(route(filter,{period}))+'" '+(filter.period===period?'aria-current="page"':'')+'>'+e(label.split(' · ')[0])+'</a>').join('')+
     '</div><details class="monitor-filters"><summary>'+ (filter.tab==='portfolios'?'Change date or find a portfolio':
-      filter.tab==='xyz'?'Change date or find a channel':'Change date, party, media or search')+'</summary>'+
+      filter.tab==='xyz'?'Change date or find a channel':filter.tab==='areas'?'Change date or search window':'Change date, party, place, topic or media')+'</summary>'+
     '<form id="monitor-filters" class="toolbar media-toolbar"><label class="field">Window<select name="period">'+options+'</select></label>'+
     '<label class="field">As at<input type="date" name="asOf" value="'+e(filter.asOf)+'" required></label>'+
     (filter.tab==='appearances'?'<label class="field">Party or watch list<select name="party">'+choices([['','All parties and watch items'],...parties.map(p=>[p,p])],filter.party)+'</select></label>'+
-      '<label class="field">Media<select name="media">'+choices([['','All media'],['Traditional','Traditional'],['New','New media']],filter.media)+'</select></label>':'')+
-    '<label class="field">'+(filter.tab==='portfolios'?'Find a name or portfolio':
+      '<label class="field">Media<select name="media">'+choices([['','All media'],['Traditional','Traditional'],['New','New media']],filter.media)+'</select></label>'+
+      '<label class="field">Place level<select name="scope">'+choices([['','All levels'],...placeAreas.map(area=>[area.key,area.title])],filter.scope)+'</select></label>'+
+      '<label class="field">Topic<select name="area">'+choices([['','All topics'],...issueAreas.map(area=>[area.key,area.title])],filter.area)+'</select></label>':'')+
+    (filter.tab==='areas'?'':'<label class="field">'+(filter.tab==='portfolios'?'Find a name or portfolio':
       filter.tab==='xyz'?'Find a channel, person or platform':'Search names, programmes or topics')+
-    '<input type="search" name="text" value="'+e(filter.text)+'"></label><button class="button secondary" type="submit">Apply filters</button></form></details>':'';
+    '<input type="search" name="text" value="'+e(filter.text)+'"></label>')+'<button class="button secondary" type="submit">Apply filters</button></form></details>':'';
 
   const fits=row=>between(row.date)&&(!filter.party||filter.party===row.party)&&(!filter.person||samePerson(row,filter.person))&&
-    (!filter.media||filter.media===row.media)&&includes([row.person,row.role,row.outlet,row.host,row.topic,row.title,row.party,row.jurisdiction]);
+    (!filter.media||filter.media===row.media)&&(!filter.scope||scopeOf(row.jurisdiction)===filter.scope)&&
+    (!filter.area||matchesIssue(filter.area,row))&&includes([row.person,row.role,row.outlet,row.host,row.topic,row.title,row.party,row.jurisdiction]);
   const appearanceCard=row=>'<article class="panel monitor-record"><div><span class="eyebrow">'+
     e([row.date,row.media==='New'?'New media':row.media,row.party,row.jurisdiction].filter(Boolean).join(' · '))+'</span>'+
     '<h3>'+e(row.person)+' <span class="meta">with</span> '+e(row.outlet)+'</h3><p>'+e(row.role)+(row.host?' · Host '+e(row.host):'')+'</p><p>'+e(row.topic)+'</p></div>'+
@@ -195,6 +203,27 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
       '">Browse all '+newCrossovers.length+' sourced crossovers</a></p>'+
       newCrossovers.slice(0,6).map(row=>'<article class="panel monitor-record"><span class="eyebrow">'+e(row.date)+
         '</span><h4>'+e(row.title)+'</h4><p>'+e(row.note)+'</p>'+external(row.url,'Episode evidence')+'</article>').join('');
+  } else if (filter.tab==='areas'){
+    const dated=verifiedAppearances.filter(row=>between(row.date));
+    const areaCard=(area,index,records,kind)=>'<article class="panel monitor-record area-record">'+
+      '<div class="area-heading">'+areaIcon(index,area.title,e)+'<div><span class="eyebrow">'+e(kind)+'</span><h3>'+e(area.title)+'</h3></div></div>'+
+      '<p><strong>'+records.length+' sourced '+(records.length===1?'appearance':'appearances')+'</strong> · '+
+      records.filter(row=>row.media==='New').length+' in new media</p>'+
+      '<p>'+e(area.description??area.question)+'</p>'+
+      '<p>Starting public source · '+area.sources.map(([label,url])=>external(url,label)).join(' · ')+'</p>'+
+      (records.length?'<details><summary>Recent source trail</summary><ul class="research-results">'+
+        records.sort(newest).slice(0,3).map(row=>'<li>'+e(row.date)+' · '+e(row.person)+' · '+external(row.url,row.outlet)+'</li>').join('')+'</ul></details>':'')+
+      '<div class="actions"><a class="button secondary" href="'+e(route(filter,{tab:'appearances',area:kind==='Topic'?area.key:'',
+        scope:kind==='Place'?area.key:'',media:'',text:'',party:'',person:''}))+'">Explore evidence</a>'+
+      (write?'<a class="button secondary" href="#questions?area='+e(area.key)+'">Start a question</a>':'')+'</div></article>';
+    content='<h3>Topics and places</h3><p>Trace a public issue from an original appearance to a question your circle can investigate. '+
+      'These counts describe records in this monitor during the selected window. A record can appear under several topics; the counts do not estimate audience reach.</p>'+
+      '<p><strong>'+dated.length+' sourced appearances · '+dated.filter(row=>row.media==='New').length+' in new media</strong></p>'+
+      '<h4>Topics</h4><div class="monitor-grid">'+issueAreas.map((area,index)=>areaCard(area,index,
+        dated.filter(row=>matchesIssue(area.key,row)),'Topic')).join('')+'</div>'+
+      '<h4>Places and decision levels</h4><div class="monitor-grid">'+placeAreas.map((area,index)=>areaCard(area,index+8,
+        dated.filter(row=>scopeOf(row.jurisdiction)===area.key),'Place')).join('')+'</div>'+
+      '<p class="small">Place levels follow the jurisdiction attached to each appearance. Local coverage is still thin; use the question starter to add a named council or electorate and a current primary source.</p>';
   } else if (filter.tab==='appearances'){
     const verified=verifiedAppearances.filter(fits).sort(newest);
     const pageSize=24;
@@ -207,6 +236,8 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
       (filter.party===p&&!filter.person?'aria-current="page"':'')+'>'+e(p||'All parties')+'</a>').join('');
     content='<div class="actions monitor-tabs" aria-label="Filter by party">'+partyNav+'</div>'+
       (filter.person?'<p><strong>'+e(filter.person)+'</strong> · <a href="'+e(route(filter,{person:''}))+'">Clear person filter</a></p>':'')+
+      (filter.area||filter.scope?'<p><strong>'+e(issueAreas.find(area=>area.key===filter.area)?.title||
+        placeAreas.find(area=>area.key===filter.scope)?.title||'Area')+'</strong> · <a href="'+e(route(filter,{area:'',scope:''}))+'">Clear area filter</a></p>':'')+
       '<p><strong>'+verified.length+' sourced appearances · '+outletCounts.size+' programme or outlet labels</strong></p>'+
       (verified.slice((page-1)*pageSize,page*pageSize).map(appearanceCard).join('')||'<p>No sourced appearances in this window and filter.</p>')+
       (pages>1?'<nav class="actions" aria-label="Appearances pages">'+(page>1?jump('Previous page',page-1):'')+
@@ -265,8 +296,12 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
   const monitoring='<div class="panel monitor-status"><p>'+e(status)+' · Daily refresh at 6:30 am Brisbane time</p>'+(refresh?'<button class="button secondary" type="button" id="monitor-refresh">'+actionIcon('report')+'Refresh discovery</button>':'')+
     '<p id="monitor-message" role="status"></p>'+(sourceReport?'<details><summary>Automatic source coverage</summary><ul>'+sourceReport+'</ul></details>':'')+'</div>';
   container.innerHTML='<div class="content"><h2>'+actionIcon('search')+' Media monitor</h2><p>Research baseline · '+e(baseline.asOf)+' · Australia</p>'+
-    '<div class="actions monitor-tabs">'+nav+'</div>'+filters+
+    '<div class="actions monitor-tabs monitor-main-tabs" aria-label="Monitor sections">'+nav+'</div>'+filters+
     (filter.tab==='discovery'?monitoring+content:content+monitoring)+'</div>';
+  const sectionNav=container.querySelector('.monitor-main-tabs');
+  const selectedSection=sectionNav?.querySelector('[aria-current="page"]');
+  if(selectedSection&&sectionNav.scrollWidth>sectionNav.clientWidth)
+    sectionNav.scrollLeft=selectedSection.offsetLeft-sectionNav.offsetLeft-16;
   const form=container.querySelector('#monitor-filters');
   if (form) form.onsubmit=event=>{event.preventDefault();location.hash=route(filter,Object.fromEntries(new FormData(form)));};
   const button=container.querySelector('#monitor-refresh');

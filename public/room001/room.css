@@ -60,6 +60,12 @@ dialog{max-height:88dvh;overflow:auto}dialog label.field{display:grid;gap:4px}.f
 .monitor-record h4{margin-block:.35rem;font-size:1.15rem}
 .monitor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:.8rem;margin-block:1rem}
 .monitor-grid .monitor-record{margin:0}
+.area-heading{display:flex;align-items:center;gap:.7rem}
+.area-heading h3{margin:0}
+.area-character{display:inline-block;width:4.2rem;height:4.2rem;flex:none;background-image:url('/room001/area-characters.webp');background-repeat:no-repeat;background-size:400% 300%}
+.area-character.i0{background-position:0 0}.area-character.i1{background-position:33.333% 0}.area-character.i2{background-position:66.667% 0}.area-character.i3{background-position:100% 0}
+.area-character.i4{background-position:0 50%}.area-character.i5{background-position:33.333% 50%}.area-character.i6{background-position:66.667% 50%}.area-character.i7{background-position:100% 50%}
+.area-character.i8{background-position:0 100%}.area-character.i9{background-position:33.333% 100%}.area-character.i10{background-position:66.667% 100%}.area-character.i11{background-position:100% 100%}
 .office-visual{display:flex;align-items:center;gap:.6rem;margin-bottom:.45rem}
 .office-portrait{position:relative;display:grid;place-items:center;width:3.8rem;height:3.8rem;flex:none;border-radius:1rem;background:#5e367e;color:white;font-weight:800;overflow:hidden}
 .office-portrait.atlas-a,.office-portrait.atlas-b,.office-portrait.atlas-c{color:transparent;background-repeat:no-repeat;background-color:#e7dcea}
@@ -83,3 +89,4 @@ dialog{max-height:88dvh;overflow:auto}dialog label.field{display:grid;gap:4px}.f
 .monitor-filters summary{cursor:pointer;padding:.3rem 0}
 #monitor-message:empty{display:none}
 @media(max-width:680px){.monitor-tabs .button,#monitor-refresh{min-height:44px}}
+@media(max-width:680px){.monitor-main-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:.35rem}.monitor-main-tabs .button{flex:none;white-space:nowrap}}
