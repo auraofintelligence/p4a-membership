@@ -1,34 +1,81 @@
 import baseline from './media-baseline.mjs';
 import {actionIcon} from './question-research.mjs';
+import {archiveAppearances} from './media-archive.mjs';
+import {coalitionAppearances} from './media-coalition.mjs';
+import {greensAppearances} from './media-greens.mjs';
+import {federalMinistry,ministryAsOf} from './media-ministry.mjs';
+import {oneNationAppearances} from './media-one-nation.mjs';
+import {assistantMinisters} from './media-ministers-assistants.mjs';
+import {communityMinisters} from './media-ministers-community.mjs';
+import {serviceMinisters} from './media-ministers-services.mjs';
+import {addedCrossovers,specialWatch,watchedAppearances} from './media-watch.mjs';
+import {decemberWeek} from './media-week.mjs';
 
 const zoneDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'});
 const periods={30:'Month · 30 days',90:'Quarter · 90 days',365:'Year · 365 days'};
 const windowStart=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')-(days-1)*86400_000).toISOString().slice(0,10);
-const rows=baseline.appearances.map(([date,person,role,jurisdiction,media,outlet,host,topic,url,roleSource])=>
-  ({date,person,role,jurisdiction,media,outlet,host,topic,url,roleSource}));
-const episodes=baseline.crossovers.map(([date,title,type,note,url,related])=>({date,title,type,note,url,related}));
-const tabs={appearances:'Who spoke to whom',crossovers:'Podcast crossovers',discovery:'Discover sources',trails:'The next great conversation'};
+const parties=['Labor','Liberal','Nationals','Queensland LNP','Greens','One Nation','People First','Independent','Non-party watch'];
+const rows=[...archiveAppearances,...baseline.appearances,...coalitionAppearances,...greensAppearances,...oneNationAppearances,
+  ...assistantMinisters,...communityMinisters,...serviceMinisters,...watchedAppearances]
+  .map(([date,person,role,jurisdiction,media,outlet,host,topic,url,roleSource,party])=>
+    ({date,person,role,jurisdiction,media,outlet,host,topic,url,roleSource,party:party??parties.find(label=>role.includes(label))??
+      (federalMinistry.some(member=>member.name===person)?'Labor':'')}));
+const episodes=[...baseline.crossovers,...addedCrossovers].map(([date,title,type,note,url,related])=>({date,title,type,note,url,related}));
+const tabs={week:'This week in politics',appearances:'Who spoke to whom',portfolios:'Federal portfolios',crossovers:'Podcast crossovers',
+  discovery:'Discover sources',trails:'The next great conversation'};
+const ministryUrl='https://www.pm.gov.au/your-ministry';
+const responsibilitiesUrl='https://www.pmc.gov.au/resources/ministerial-offices-departments-state-and-guide-responsibilities-6-november-2026';
+const personKey=value=>value.toLowerCase().replaceAll('’',"'").trim();
+const samePerson=(row,person)=>personKey(row.person).split(' and ').includes(personKey(person));
+const appearanceKey=row=>personKey(row.person)+' '+row.url;
+const dateLabel=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const labelDay=date=>dateLabel.format(Date.parse(date+'T00:00:00Z'));
+const newest=(a,b)=>b.date.localeCompare(a.date);
+const topics=[
+  ['Economy and cost of living',/\b(?:budget|economy|inflation|housing|interest rates?|gas prices?|cost.of.living|tax)\b/i],
+  ['Elections and parliament',/\b(?:election|parliament|senate|coalition|candidate|opposition|seats?)\b/i],
+  ['Foreign affairs and defence',/\b(?:defence|foreign|treaty|china|aukus|pacific|tariffs?|indo.pacific)\b/i],
+  ['Technology and safety',/\b(?:ai|online safety|digital|platforms?|social media|data centres?)\b/i]
+];
 
-export function conversationStarter(id) {
-  const trail=baseline.trails.find(record=>record.title.toLowerCase().replaceAll(' ','-')===id);
-  if (!trail) return null;
-  return {title:trail.question,body:trail.path+'\n\nSources\n'+trail.links.map(([label,url])=>label+'\n'+url).join('\n'),
-    question:{nextStep:trail.result,decision:'Agree with the people involved before sharing their account or presenting a group position.',
-      links:trail.links.map(([label,url])=>({label,url}))}};
+function renderWeek({filter,external,e,verifiedAppearances,verifiedCrossovers,pending,report}){
+  const start=windowStart(filter.asOf,7);
+  const inWeek=row=>row.date>=start&&row.date<=filter.asOf;
+  const appearances=verifiedAppearances.filter(inWeek).sort(newest);
+  const crossovers=verifiedCrossovers.filter(inWeek);
+  const leads=pending.filter(inWeek);
+  const headlines=(report?.headlines??[]).filter(inWeek).sort(newest);
+  const editorial=decemberWeek.asOf===filter.asOf?decemberWeek.stories:[];
+  const headlineTopics=topics.map(([title,pattern])=>[title,headlines.filter(row=>pattern.test(row.title)).length]).filter(([,n])=>n>0);
+  return '<h3>This week in politics</h3><p>'+e(labelDay(start))+' – '+e(labelDay(filter.asOf))+' · Brisbane dates</p>'+
+    '<form id="monitor-filters" class="toolbar media-toolbar"><label class="field">Week ending<input type="date" name="asOf" value="'+
+    e(filter.asOf)+'" required></label><button type="submit" class="button secondary">Show week</button></form>'+
+    '<p><strong>'+appearances.length+' sourced appearances · '+crossovers.length+' sourced crossovers · '+leads.length+' interview leads to check</strong></p>'+
+    (editorial.length?editorial.map(story=>'<article class="panel monitor-record"><time datetime="'+e(story.date)+'" class="eyebrow">'+e(labelDay(story.date))+
+      '</time><h4>'+e(story.title)+'</h4><p>'+e(story.summary)+'</p><p><strong>Question to carry forward</strong> '+e(story.question)+
+      '</p><p>'+story.links.map(([label,url])=>external(url,label)).join(' · ')+'</p></article>').join(''):
+      '<p><a href="'+e(route(filter,{asOf:decemberWeek.asOf}))+'">Read the sourced 2 December briefing</a></p>')+
+    (headlines.length?'<h4>Automatic headline roundup</h4><p>ABC Politics feed · '+headlines.length+' stories in this window'+
+      (headlineTopics.length?' · '+headlineTopics.map(([title,n])=>e(title)+' '+n).join(' · '):'')+'</p><ul class="research-results">'+
+      headlines.slice(0,10).map(row=>'<li>'+e(labelDay(row.date))+' · '+external(row.url,row.title)+'</li>').join('')+'</ul>':'')+
+    (appearances.length?'<details><summary>Interviews behind the numbers</summary><ul class="research-results">'+
+      appearances.map(row=>'<li>'+e(labelDay(row.date))+' · '+e(row.person)+' · '+external(row.url,row.outlet)+'</li>').join('')+'</ul></details>':'');
 }
 
 function trailKey(trail){return trail.title.toLowerCase().replaceAll(' ','-');}
 const params=()=>{
   const data=new URLSearchParams(location.hash.split('?')[1]);
   const date=data.get('asof');
+  const page=Math.max(1,Number.parseInt(data.get('page'),10)||1);
   const asOf=date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) ? date : zoneDate.format(new Date());
   return {asOf,period:Object.hasOwn(periods,data.get('period'))?data.get('period'):'30',
     tab:Object.hasOwn(tabs,data.get('tab'))?data.get('tab'):'appearances',media:data.get('media')??'',
-    text:data.get('q')??''};
+    text:data.get('q')??'',party:data.get('party')??'',person:data.get('person')??'',page};
 };
 function route(current,updates) {
-  const next={...current,...updates};
-  return '#media-monitor?'+new URLSearchParams({tab:next.tab,period:next.period,asof:next.asOf,media:next.media,q:next.text});
+  const next={...current,page:1,...updates};
+  return '#media-monitor?'+new URLSearchParams({tab:next.tab,period:next.period,asof:next.asOf,
+    ...Object.fromEntries(Object.entries({media:next.media,q:next.text,party:next.party,person:next.person,page:next.page===1?'':next.page}).filter(([,value])=>value))});
 }
 
 export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
@@ -40,7 +87,7 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
   const includes=values=>values.join(' ').toLowerCase().includes(search);
   const reviewed=(items??[]).flatMap(item=>(item.history??[]).flatMap(event=>
     event.evidence ? [{...event.evidence,note:event.note}] : []));
-  const verifiedAppearances=[...rows];
+  const verifiedAppearances=[...new Map([...(report?.portfolioAppearances??[]),...rows].map(row=>[appearanceKey(row),row])).values()];
   const verifiedCrossovers=[...episodes];
   for (const record of reviewed) {
     if (record.type==='Appearance' && !verifiedAppearances.some(row=>row.url===record.url&&row.person.toLowerCase()===record.person.toLowerCase())) {
@@ -50,36 +97,75 @@ export function renderMediaMonitor(container,{e,report,items,write,refresh}) {
       verifiedCrossovers.push({...record,date:record.day,title:record.programme});
     }
   }
+  const verifiedKeys=new Set(verifiedAppearances.map(appearanceKey));
+  const pending=[...(report?.interviewLeads??[]),...(report?.interviews??[]).map(row=>({
+    ...row,person:row.person??'Anthony Albanese',party:row.party??'Labor',media:row.media??(/podcast/i.test(row.format)?'New':'Traditional')
+  }))].filter(row=>!verifiedKeys.has(appearanceKey(row))).sort(newest);
   const hasReview=report && report.checkedAt;
   const sourceReport=(report?.coverage??[]).map(row=>'<li>'+e(row.label)+' · '+e(row.count)+(row.total?' / '+e(row.total):'')+' '+e(row.unit)+(row.available===false?' · unavailable':'')+'</li>').join('');
   const status=hasReview?'Last discovery run '+zoneDate.format(new Date(report.checkedAt)):'December baseline available.';
   const options=Object.entries(periods).map(([value,label])=>'<option value="'+value+'" '+(filter.period===value?'selected':'')+'>'+label+'</option>').join('');
-  const nav=Object.entries(tabs).map(([tab,name])=>'<a class="button secondary" href="'+e(route(filter,{tab,media:'',text:''}))+'" '+(filter.tab===tab?'aria-current="page"':'')+'>'+name+'</a>').join('');
-  const filters=['appearances','crossovers'].includes(filter.tab)?
+  const nav=Object.entries(tabs).map(([tab,name])=>'<a class="button secondary" href="'+e(route(filter,{tab,media:'',text:'',party:'',person:''}))+'" '+(filter.tab===tab?'aria-current="page"':'')+'>'+name+'</a>').join('');
+  const choices=(values,selected)=>values.map(([value,label])=>'<option value="'+e(value)+'" '+(value===selected?'selected':'')+'>'+e(label)+'</option>').join('');
+  const filters=['appearances','crossovers','portfolios'].includes(filter.tab)?
     '<div class="actions monitor-tabs" aria-label="Lookback window">'+Object.entries(periods).map(([period,label])=>
       '<a class="button secondary" href="'+e(route(filter,{period}))+'" '+(filter.period===period?'aria-current="page"':'')+'>'+e(label.split(' · ')[0])+'</a>').join('')+
-    '</div><details class="monitor-filters"><summary>Change date, media or search</summary>'+
+    '</div><details class="monitor-filters"><summary>'+ (filter.tab==='portfolios'?'Change date or find a portfolio':'Change date, party, media or search')+'</summary>'+
     '<form id="monitor-filters" class="toolbar media-toolbar"><label class="field">Window<select name="period">'+options+'</select></label>'+
     '<label class="field">As at<input type="date" name="asOf" value="'+e(filter.asOf)+'" required></label>'+
-    (filter.tab==='appearances'?'<label class="field">Media<select name="media">'+[['','All media'],['Traditional','Traditional'],['New','New media']].map(([value,label])=>
-      '<option value="'+value+'" '+(value===filter.media?'selected':'')+'>'+label+'</option>').join('')+'</select></label>':'')+
-    '<label class="field">Search names, programmes or topics<input type="search" name="text" value="'+e(filter.text)+'"></label><button class="button secondary" type="submit">Apply filters</button></form></details>':'';
+    (filter.tab==='appearances'?'<label class="field">Party or watch list<select name="party">'+choices([['','All parties and watch items'],...parties.map(p=>[p,p])],filter.party)+'</select></label>'+
+      '<label class="field">Media<select name="media">'+choices([['','All media'],['Traditional','Traditional'],['New','New media']],filter.media)+'</select></label>':'')+
+    '<label class="field">'+(filter.tab==='portfolios'?'Find a name or portfolio':'Search names, programmes or topics')+
+    '<input type="search" name="text" value="'+e(filter.text)+'"></label><button class="button secondary" type="submit">Apply filters</button></form></details>':'';
+
+  const fits=row=>between(row.date)&&(!filter.party||filter.party===row.party)&&(!filter.person||samePerson(row,filter.person))&&
+    (!filter.media||filter.media===row.media)&&includes([row.person,row.role,row.outlet,row.host,row.topic,row.title,row.party,row.jurisdiction]);
+  const appearanceCard=row=>'<article class="panel monitor-record"><div><span class="eyebrow">'+
+    e([row.date,row.media==='New'?'New media':row.media,row.party,row.jurisdiction].filter(Boolean).join(' · '))+'</span>'+
+    '<h3>'+e(row.person)+' <span class="meta">with</span> '+e(row.outlet)+'</h3><p>'+e(row.role)+(row.host?' · Host '+e(row.host):'')+'</p><p>'+e(row.topic)+'</p></div>'+
+    '<div>'+external(row.url,'Interview evidence')+(row.roleSource?' · '+external(row.roleSource,'Role source'):'')+'</div></article>';
 
   let content='';
   if (filter.tab==='appearances'){
-    const verified=verifiedAppearances.filter(row=>between(row.date)&&(!filter.media||filter.media===row.media)&&includes([row.person,row.role,row.outlet,row.host,row.topic,row.jurisdiction]))
-      .sort((left,right)=>right.date.localeCompare(left.date));
+    const verified=verifiedAppearances.filter(fits).sort(newest);
+    const pageSize=24;
+    const pages=Math.max(1,Math.ceil(verified.length/pageSize));
+    const page=Math.min(pages,filter.page);
+    const jump=(label,target)=>'<a class="button secondary" href="'+e(route(filter,{page:target}))+'">'+label+'</a>';
     const outletCounts=new Set(verified.map(row=>row.outlet));
-    const appearances=verified.map(row=>'<article class="panel monitor-record"><div><span class="eyebrow">'+e([row.date,row.media==='New'?'New media':row.media,row.jurisdiction].filter(Boolean).join(' · '))+'</span>'+
-      '<h3>'+e(row.person)+' <span class="meta">with</span> '+e(row.outlet)+'</h3><p>'+e(row.role)+(row.host?' · Host '+e(row.host):'')+'</p><p>'+e(row.topic)+'</p></div>'+
-      '<div>'+external(row.url,'Interview evidence')+(row.roleSource?' · '+external(row.roleSource,'Office at the time'):'')+'</div></article>').join('');
-    const known=new Set(verifiedAppearances.map(row=>row.url));
-    const leads=(report?.interviews??[]).filter(row=>between(row.date)&&!known.has(row.url)&&
-      includes([row.outlet,row.title,'Prime Minister’s archive'])&&(!filter.media||filter.media===(['podcast','video','online'].includes(row.format.toLowerCase())?'New':'Traditional')));
-    content='<p><strong>'+verified.length+' sourced appearances · '+outletCounts.size+' programmes or outlets</strong></p>'+
-      (appearances||'<p>No sourced appearances in this window and filter.</p>')+
-      (leads.length?'<details><summary>'+leads.length+' interview transcripts found by the monitor</summary><p>Check the transcript for the speaker and their role before counting the appearance.</p><ul class="research-results">'+
-        leads.map(row=>'<li>'+e(row.date)+' · '+external(row.url,row.title)+'</li>').join('')+'</ul></details>':'');
+    const leads=pending.filter(fits);
+    const partyNav=['',...parties].map(p=>'<a class="button secondary" href="'+e(route(filter,{party:p,person:''}))+'" '+
+      (filter.party===p&&!filter.person?'aria-current="page"':'')+'>'+e(p||'All parties')+'</a>').join('');
+    content='<div class="actions monitor-tabs" aria-label="Filter by party">'+partyNav+'</div>'+
+      (filter.person?'<p><strong>'+e(filter.person)+'</strong> · <a href="'+e(route(filter,{person:''}))+'">Clear person filter</a></p>':'')+
+      '<p><strong>'+verified.length+' sourced appearances · '+outletCounts.size+' programme or outlet labels</strong></p>'+
+      (verified.slice((page-1)*pageSize,page*pageSize).map(appearanceCard).join('')||'<p>No sourced appearances in this window and filter.</p>')+
+      (pages>1?'<nav class="actions" aria-label="Appearances pages">'+(page>1?jump('Previous page',page-1):'')+
+        '<p>Page '+page+' of '+pages+'</p>'+(page<pages?jump('Next page',page+1):'')+'</nav>':'')+
+      (leads.length?'<details><summary>'+leads.length+' interview leads to check</summary><p>Confirm the guest, source and role before recording an appearance.</p><ul class="research-results">'+
+        leads.map(row=>'<li>'+e(row.date)+' · '+e(row.person)+' · '+external(row.url,row.title)+' · '+e(row.outlet)+'</li>').join('')+'</ul></details>':'');
+  } else if(filter.tab==='portfolios'){
+    const hasCurrent=report?.ministry?.length&&report.ministryCheckedOn&&report.ministryCheckedOn<=filter.asOf&&report.ministryCheckedOn>=ministryAsOf;
+    const ministry=hasCurrent?report.ministry:federalMinistry;
+    const dated=verifiedAppearances.filter(row=>between(row.date));
+    const leads=pending.filter(row=>between(row.date));
+    const card=({name,offices,profile})=>{
+      const count=dated.filter(row=>samePerson(row,name)).length;
+      const leadCount=leads.filter(row=>samePerson(row,name)).length;
+      return '<article class="panel monitor-record"><h3>'+e(name)+'</h3><p>'+e(offices)+'</p><p>'+
+        (count?count+' sourced '+(count===1?'appearance':'appearances'):'No sourced appearances in this window')+
+        (leadCount?' · '+leadCount+' to review':'')+'</p><div class="actions"><a class="button secondary" href="'+
+        e(route(filter,{tab:'appearances',person:name,text:'',media:'',party:''}))+'">View appearances</a>'+
+        (profile?external(profile,'Role source'):'')+'</div></article>';
+    };
+    content='<h3>Federal ministry</h3><p>'+ministry.length+' office holders · Roster checked '+e(labelDay(hasCurrent?report.ministryCheckedOn:ministryAsOf))+
+      ' · '+external(ministryUrl,'Official roster')+' · '+external(responsibilitiesUrl,'November 2026 portfolio responsibilities')+'</p>'+
+      '<p><strong>'+ministry.filter(({name})=>dated.some(row=>samePerson(row,name))).length+' of '+ministry.length+
+      ' office holders have sourced appearances in this window.</strong></p><div class="monitor-grid">'+
+      ministry.filter(row=>includes([row.name,row.offices])).map(card).join('')+'</div>'+
+      '<h3>Parliament and US–China watch</h3><div class="monitor-grid">'+specialWatch.filter(row=>includes([row.name,row.offices])).map(card).join('')+'</div>';
+  } else if(filter.tab==='week'){
+    content=renderWeek({filter,external,e,verifiedAppearances,verifiedCrossovers,pending,report});
   } else if(filter.tab==='crossovers'){
     const checked=verifiedCrossovers.filter(row=>between(row.date)&&includes([row.title,row.type,row.note]))
       .sort((left,right)=>right.date.localeCompare(left.date));

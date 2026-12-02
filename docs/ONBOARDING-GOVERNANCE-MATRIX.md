@@ -446,6 +446,10 @@ ImageGen created the six action sprites for capturing a question, handing over, 
 
 The monitor opens at the December 2026 research baseline, with dated interviews and original publisher or transcript links. The 30, 90 and 365 day views use an editable Brisbane date. Traditional outlets retain their category when they republish an interview as a podcast. Independent and digital-first publishers appear under New media. Crossovers include show collaborations, shared guests and cross-genre interviews.
 
-The 6:30 am Brisbane refresh checks the Prime Minister’s published media archive and samples public podcast feeds. Apple Podcasts searches add show candidates, and eligible feeds rotate into later checks. The report lists coverage and shows automated leads beside the sourced baseline. Contributors can add further checked appearances or crossovers through a linked question. Role evidence and the original recording establish who took part.
+Federal portfolios starts from the 42 office holders on the official 2 December 2026 ministry list, including assistant ministers. Each row shows sourced appearances and outstanding leads within the selected window. The Speaker’s IPU role and Kevin Rudd’s US–China work have separate watch entries. Party filters cover the government, Coalition parties, Greens, One Nation, People First and independents where indexed.
+
+The 6:30 am Brisbane refresh reads the ministry roster, ministerial transcript archives and public media feeds. Apple Podcasts searches add show candidates, and eligible feeds rotate into later checks. Public feed matches go to the interview leads list for human review. Contributors can add checked appearances or crossovers through a linked question. Role evidence and the original recording establish who took part.
+
+This week in politics covers the seven days ending on the selected Brisbane date. The 2 December briefing links to the public record, interviews and questions worth following. The rolling view counts sourced appearances, crossovers and pending leads, and groups headlines from the ABC politics feed by topic.
 
 Conversation trails connect original source links to a question, context and a specific follow-up. Continue in Questions carries these into the private handover workflow. Download source trail exports the public references and the question as JSON.

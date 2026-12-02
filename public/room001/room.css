@@ -57,6 +57,9 @@ dialog{max-height:88dvh;overflow:auto}dialog label.field{display:grid;gap:4px}.f
 .monitor-status details{margin-top:.7rem}
 .monitor-record{margin-block:.85rem}
 .monitor-record h3{margin-block:.35rem}
+.monitor-record h4{margin-block:.35rem;font-size:1.15rem}
+.monitor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:.8rem;margin-block:1rem}
+.monitor-grid .monitor-record{margin:0}
 .monitor-filters{margin-block:.6rem}
 .monitor-filters summary{cursor:pointer;padding:.3rem 0}
 #monitor-message:empty{display:none}

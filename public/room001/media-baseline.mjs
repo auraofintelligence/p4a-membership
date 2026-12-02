@@ -1,4 +1,4 @@
-export default {
+const baseline={
   "asOf": "2026-12-02",
   "appearances": [
     [
@@ -584,3 +584,13 @@ export default {
     ]
   }
 };
+
+export default baseline;
+
+export function conversationStarter(id) {
+  const trail=baseline.trails.find(record=>record.title.toLowerCase().replaceAll(' ','-')===id);
+  if (!trail) return null;
+  return {title:trail.question,body:trail.path+'\n\nSources\n'+trail.links.map(([label,url])=>label+'\n'+url).join('\n'),
+    question:{nextStep:trail.result,decision:'Agree with the people involved before sharing their account or presenting a group position.',
+      links:trail.links.map(([label,url])=>({label,url}))}};
+}

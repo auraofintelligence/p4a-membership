@@ -1,4 +1,4 @@
-import {renderMediaMonitor,conversationStarter} from './media-monitor.mjs';
+import {conversationStarter} from './media-baseline.mjs';
 import {windows,actionIcon,reportView,showsView} from './question-research.mjs';
 import {starters,deskStarters} from './starters.mjs';
 import {sources} from './sources.mjs';
@@ -93,12 +93,19 @@ function itemView(i){
 }
 let mediaReport;
 let mediaRequest;
-function showMediaMonitor(){
+let mediaView;
+async function showMediaMonitor(){
+  if(!mediaView){
+    main.innerHTML='<div class="content"><p role="status">Loading the media monitor…</p></div>';
+    try { mediaView=(await import('./media-monitor.mjs')).renderMediaMonitor; }
+    catch { if(view==='media-monitor')main.innerHTML='<div class="content"><p role="alert">The media monitor could not load. Reload the page to retry.</p></div>'; return; }
+    if(view!=='media-monitor')return;
+  }
   const refresh = desk.write ? async () => {
     const button=$('#monitor-refresh');
     button.disabled=true;
     const status=$('#monitor-message');
-    status.textContent='Checking the media archive and discovering podcast sources…';
+    status.textContent='Checking ministry archives, headlines and podcast sources…';
     try {
       mediaReport=await json('/api/001/media',{method:'POST'});
       await load();
@@ -106,7 +113,7 @@ function showMediaMonitor(){
     } catch(error) { status.textContent=error.message; }
     finally { button.disabled=false; }
   } : null;
-  renderMediaMonitor(main,{e,report:mediaReport,items:desk.items,write:desk.delegate && desk.write,refresh});
+  mediaView(main,{e,report:mediaReport,items:desk.items,write:desk.delegate && desk.write,refresh});
   if(mediaReport!==undefined || mediaRequest)return;
   mediaRequest=json('/api/001/media').then(report=>{
     if(mediaReport===undefined)mediaReport=report;

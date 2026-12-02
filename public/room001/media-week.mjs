@@ -1,0 +1,35 @@
+
+export const decemberWeek={
+  asOf:'2026-12-02',
+  stories:[
+    {date:'2026-12-02',title:'Growth slowed ahead of the mid-year budget update',
+      summary:'The ABS reported 0.3% real GDP growth in the September quarter, down from 0.5% in June. Household spending remained subdued even as investment in data centres, new dwellings and infrastructure rose. Finance Minister Katy Gallagher discussed housing data, tax reform and the upcoming budget update on ABC Radio National.',
+      question:'Which measures in the budget update would change what households actually pay, and when?',
+      links:[['ABS national accounts release','https://www.abs.gov.au/media-centre/media-releases/australian-economy-grew-03-september-quarter'],
+        ['Gallagher on Radio National','https://ministers.finance.gov.au/financeminister/transcript/2026/12/01/radio-interview-abc-rn']]},
+    {date:'2026-12-01',title:'Victoria changed government while the count continued',
+      summary:'Jess Wilson was sworn in as Premier on 30 November after the 28 November election. As counting continued, the ABC projected that the Greens would form the opposition. Ellen Sandell discussed the result and the work ahead, while Pauline Hanson spoke to Karl Stefanovic about preference flows.',
+      question:'Which seats were still in doubt and how did first preferences and later preferences each affect the result?',
+      links:[['Victorian Electoral Commission','https://www.vec.vic.gov.au/2026-state-election'],
+        ['ABC report on the new premier','https://www.youtube.com/watch?v=TQXH5n2kyPM'],
+        ['ABC opposition projection','https://www.abc.net.au/news/2026-12-01/victoria-election-results-greens-opposition-williamstown-victory/107445198'],
+        ['Sandell on Radio National','https://www.abc.net.au/listen/programs/radionational-breakfast/radio-national-breakfast-ellen-sandell/107440984'],
+        ['Hanson on the Karl Stefanovic Show','https://podcasts.apple.com/ie/podcast/victorian-election-did-your-vote-really-count/id1872352760?i=1000804624619']]},
+    {date:'2026-11-30',title:'Parliament moved on gas supply and platform safety',
+      summary:'The Senate passed the main domestic gas reservation bill with amendments on 26 November. Industry Minister Tim Ayres then discussed gas supply and AI on Cairns radio. In the same sitting the House agreed to the Senate amendments to the online safety digital duty of care bill.',
+      question:'What can households and small businesses check to see whether gas supply and prices change? When would the platform duty begin?',
+      links:[['Senate daily summary, 26 November','https://static.aph.gov.au/-/media/02_Parliamentary_Business/22_Chamber_Documents/221_Senate/The_Senate_Daily_Summary/2026/SDS_-_26_November_2026.pdf?hash=486CC7BBCFECA8A81B7E2440ED95351B'],
+        ['Ayres on Cairns 4CA','https://www.minister.industry.gov.au/t-ayres/media/interview-4ca-murray-jones']]},
+    {date:'2026-11-27',title:'One Nation gained a South Australian senator',
+      summary:'Leah Blyth told the Senate of her change in party affiliation on 26 November. Pauline Hanson gave her account on 2GB, and Blyth explained her decision on ABC Adelaide the next day. Liberal senator Anne Ruston also responded on ABC Adelaide.',
+      question:'What changes in Senate votes or committee work followed the move?',
+      links:[['Blyth and Ruston on ABC Adelaide','https://www.abc.net.au/news/2026-11-27/federal-politics-live-blog-november-27/107431796'],
+        ['Hanson on 2GB','https://podcasts.apple.com/us/podcast/she-came-to-me-pauline-hanson-poaches-another-liberal/id157670116?i=1000804074511']]},
+    {date:'2026-11-26',title:'The Solomon Islands treaty moved into public discussion',
+      summary:'Australia and Solomon Islands signed their treaty on 25 November. Pacific Island Affairs Minister Pat Conroy discussed it the next morning, including labour mobility and security. Foreign Minister Penny Wong also discussed the treaty in the context of regional partnerships.',
+      question:'What implementation milestones can people in both countries follow, and where will progress be reported?',
+      links:[['Joint announcement on the treaty','https://www.pm.gov.au/media/signing-australia-solomon-islands-treaty'],
+        ['Conroy on Radio National','https://www.minister.defence.gov.au/transcripts/2026-11-26/radio-interview-abc-radio-national'],
+        ['Wong and Albanese’s news conference','https://www.foreignminister.gov.au/minister/penny-wong/transcript/press-conference-parliament-house-canberra-3']]}
+  ]
+};

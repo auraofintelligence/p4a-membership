@@ -28,7 +28,7 @@ const matches = (entry, terms) => {
   return terms.some(term => metadata.includes(' '+term+' '));
 };
 
-export async function scan(source, fetcher) {
+export async function scan(source, fetcher, limit=100) {
   const response = await fetcher(source.url, { redirect:'error', signal:AbortSignal.timeout(7000) });
   if (!response.ok || !response.body) throw Error('Feed unavailable');
   const reader = response.body.getReader();
@@ -36,13 +36,13 @@ export async function scan(source, fetcher) {
   const items = [];
   let bytes = 0, buffer = '', complete = false;
   try {
-    while (bytes < 700_000 && items.length < 100) {
+    while (bytes < 700_000 && items.length < limit) {
       const { value, done } = await reader.read();
       if (done) { complete = true; break; }
       bytes += value.byteLength;
       buffer += decoder.decode(value, {stream:true});
       let end;
-      while (items.length < 100 && (end = buffer.indexOf('</item>')) >= 0) {
+      while (items.length < limit && (end = buffer.indexOf('</item>')) >= 0) {
         const start = buffer.indexOf('<item');
         const entry = buffer.slice(start < 0 ? 0 : start, end);
         buffer = buffer.slice(end + 7);
